@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" class="boot">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,6 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Socle">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/roboto-slab-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/roboto-slab-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Socle</title>
@@ -587,12 +592,12 @@ nav.tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:240p
 /* =====================================================================
    THÈME « SOCLE PRO » — inspiré de Quittance (papier, encre, ocre)
    ===================================================================== */
-@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-700-normal.woff2) format("woff2");font-weight:700 900;font-display:swap}
-@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"Roboto Slab";src:url(fonts/roboto-slab-latin-700-normal.woff2) format("woff2");font-weight:700 900;font-display:block}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600 900;font-display:block}
 
 :root:root{
   --bg:#F7F3EA; --glow:transparent; --surface:#FFFDF8; --surface-2:#F1EBDE; --surface-3:#E4DBC8; --ink:#1C2B33; --muted:#5E6A70; --line:rgba(28,43,51,.09);
@@ -757,6 +762,16 @@ input[type=range]{border:0!important;background:none!important;box-shadow:none!i
 .pl-row.total:not(.last) .amt{font-size:18px}
 .pl-sum{margin-top:-2px}
 .pl-hint{margin-top:2px}
+
+/* =====================================================================
+   STABILITÉ : aucun mouvement parasite (comme Quittance)
+   ===================================================================== */
+.enter > *,.enter .bar i,.enter .track i,.enter .plan-bar i,.enter .tier-bar i,.enter .arc,.enter .pl-track i,.enter .pl-row .pl-track i{animation:none!important}
+.tabs button svg,.tabs button::before{animation:none!important}
+.hero::after{animation:none!important;display:none!important}
+.tabs button[aria-current=page]::before{transform:translateX(-50%)}
+/* pas d'affichage tant que les polices ne sont pas prêtes : évite le texte qui change de largeur */
+html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 </style>
 
 <div id="scroll">
@@ -1228,9 +1243,11 @@ const view = document.getElementById('view');
 const TABS = [['accueil','Accueil','home'],['plan','Budget','plan'],['+','',''],['coffres','Coffres','vault'],['revolut','Revolut','card']];
 const TITLES = {accueil:'Socle', plan:'Mon budget', coffres:'Mes coffres', revolut:'Revolut', outils:'Réglages'};
 function render(enter){
-  document.getElementById('tabs').innerHTML = TABS.map(([k,l,i]) => k==='+'
+  const tabsEl = document.getElementById('tabs');
+  if (!tabsEl.children.length) tabsEl.innerHTML = TABS.map(([k,l,i]) => k==='+'
     ? `<button class="plus" data-act="quick" aria-label="Ajouter une dépense ou un versement">${ico('plus')}</button>`
-    : `<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${ico(i)}<span>${l}</span></button>`).join('');
+    : `<button data-tab="${k}">${ico(i)}<span>${l}</span></button>`).join('');
+  tabsEl.querySelectorAll('button[data-tab]').forEach(b => { if (b.dataset.tab===tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   const tb = document.getElementById('toolsBtn'); tb.innerHTML = ico('tools');
   const eb = document.getElementById('eyeBtn'); eb.innerHTML = ico(discret?'eyeoff':'eye'); eb.setAttribute('aria-label', discret?'Afficher les montants':'Masquer les montants'); eb.setAttribute('aria-pressed', discret); document.documentElement.classList.toggle('discret', discret); tab==='outils' ? tb.setAttribute('aria-current','page') : tb.removeAttribute('aria-current');
   const h = new Date().getHours(), date = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -2121,7 +2138,7 @@ const FMTS = {big:bigAmount, eur0:fmt0, eur:fmt};
 function countUps(){
   document.querySelectorAll('[data-n]').forEach(el=>{
     const to = +el.dataset.n, k = el.dataset.k, f = FMTS[el.dataset.f] || fmt0;
-    const from = shown[k] ?? 0; shown[k] = to;
+    const from = shown[k] ?? to; shown[k] = to;
     if (reduced || Math.abs(from-to) < 0.5) return;
     const t0 = performance.now(), dur = from===0 ? 1100 : 700;
     const step = now => { if (!el.isConnected) return; const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4); el.innerHTML = f(from+(to-from)*e); if (p<1) requestAnimationFrame(step); else el.innerHTML = f(to); };
@@ -2417,6 +2434,14 @@ function autoRun(){
 autoRun();
 render(true);
 initCloud();
+(function(){
+  const show = () => document.documentElement.classList.remove('boot');
+  setTimeout(show, 1200);
+  try{
+    const fl = ['500 1em "Roboto Slab"','700 1em "Roboto Slab"','400 1em "IBM Plex Sans"','500 1em "IBM Plex Sans"','600 1em "IBM Plex Sans"'].map(f=>document.fonts.load(f));
+    Promise.all(fl).then(()=>requestAnimationFrame(show), show);
+  }catch(_){ show(); }
+})();
 
 
 /* iOS 26 (appli installée) : la zone d'affichage reste parfois trop courte au lancement, ce qui laisse
@@ -2424,13 +2449,11 @@ initCloud();
 (function(){
   const els = () => [document.getElementById('scroll'), document.querySelector('nav.tabs')].filter(Boolean);
   function remeasure(){
-    els().forEach(el=>{ const st = el.scrollTop; el.style.display='none'; void el.offsetHeight; el.style.display=''; el.scrollTop = st; });
+    els().forEach(el=>{ const st = el.scrollTop; el.style.bottom='1px'; void el.offsetHeight; el.style.bottom=''; el.scrollTop = st; });
   }
   [0,150,500,1200].forEach(t=>setTimeout(remeasure,t));
   addEventListener('resize', ()=>setTimeout(remeasure,140)); addEventListener('pageshow', remeasure);
   addEventListener('orientationchange', ()=>setTimeout(remeasure,300));
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTimeout(remeasure,100); });
-  document.addEventListener('focusout', ()=>setTimeout(remeasure,140));
 })();
 
 /* Effet d'onde au toucher sur les éléments interactifs */
