@@ -1309,7 +1309,6 @@ function vAccueil(){
   const essentiels = S.fixes.filter(f=>cat(f.cat).t==='besoin').reduce((s,f)=>s+fixeMensuel(f),0) + S.enveloppes.filter(e=>cat(e.cat).t==='besoin').reduce((s,e)=>s+(e.plafond||0),0);
   const couv = essentiels>0 ? tot/essentiels : 0, taux = pl.R>0 ? cur/pl.R*100 : 0;
   const envs = S.enveloppes.filter(e=>e.plafond>0).map(e=>({e, st:envStatus(e,K)})).sort((a,b)=>rank[a.st.etat]-rank[b.st.etat] || b.st.r-a.st.r).slice(0,3);
-  const alert = insights(couv, taux)[0];
   return `
   <section class="hero" aria-label="Épargne totale">
     <span class="label">Mon épargne</span>
@@ -1320,7 +1319,6 @@ function vAccueil(){
   ${monthCard(K)}
   ${minCard()}
   ${(S.prevus||[]).length?`<section class="section"><div class="sec-head"><h2>Achats prévus</h2><button class="link" data-tab="plan">Tout voir</button></div><div class="list">${[...S.prevus].sort((a,b)=>a.mois.localeCompare(b.mois)).slice(0,2).map(prevuRow).join('')}</div></section>`:''}
-  ${alert?`<div class="list">${alert}</div>`:''}
   ${envs.length?`<section class="section">
     <div class="sec-head"><h2>Mes enveloppes</h2><button class="link" data-tab="plan">Tout voir</button></div>
     <div class="list">${envs.map(({e})=>envRow(e,K)).join('')}</div>
@@ -1394,7 +1392,6 @@ function vaultMini(o){
 function insights(couv, taux){
   const out = [], add = (i, c, t) => out.push(`<div class="insight"><span class="ico" style="--kc:var(${c})">${ico(i)}</span><p>${t}</p></div>`);
   const K = curKey(), L = shiftKey(K,-1), pl = plan(K), pi = promoInfo();
-  if (pl.R>0 && pl.libre<0) add('alert','--bad', `Prélèvements, enveloppes et épargne automatique dépassent ton salaire de <b>${fmt0(-pl.libre)}</b>. Baisse une enveloppe, un abonnement ou ton épargne automatique.`);
   S.enveloppes.forEach(e=>{ const st = envStatus(e,K); if (st.etat==='bad') add('alert','--bad', `Enveloppe <b>${esc(e.nom)}</b> dépassée de <b>${fmt0(st.s-st.pl)}</b>. Reprends sur une autre enveloppe pour rester dans ton plan.`); });
   S.enveloppes.forEach(e=>{ const s = spent(e.id,L); if (e.plafond>0 && s>e.plafond) add('alert','--warn', `Le mois dernier, <b>${esc(e.nom)}</b> a dépassé de ${fmt0(s-e.plafond)}. Ton plafond de ${fmt0(e.plafond)} est peut-être trop serré.`); });
   if (pi.actif) add('gift','--info', `Offre Revolut à <b>5,25 %</b> encore <b>${pi.reste} jours</b>. C'est le moment de remplir ton compte épargne.`);
