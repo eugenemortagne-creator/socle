@@ -772,6 +772,24 @@ input[type=range]{border:0!important;background:none!important;box-shadow:none!i
 .tabs button[aria-current=page]::before{transform:translateX(-50%)}
 /* pas d'affichage tant que les polices ne sont pas prêtes : évite le texte qui change de largeur */
 html.boot #scroll,html.boot nav.tabs{visibility:hidden}
+
+/* accueil : coffres en grille symétrique */
+.vault-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vault-grid .vault-mini{flex:none;width:auto;min-width:0;height:100%}
+.vault-grid .vault-mini.add{min-height:132px;gap:8px}
+.vault-grid .vault-mini.add.wide{grid-column:1/-1;min-height:0;flex-direction:row;padding:14px}
+/* épargne minimum plus lisible */
+.min-card .min-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.min-card .min-cols>span{display:flex;flex-direction:column;gap:2px}
+.min-card .min-cols>span:last-child{text-align:right;align-items:flex-end}
+.min-card .min-cols .lbl{font-size:12.5px;color:var(--muted);font-weight:500}
+.min-card .min-cols b{font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.min-card .min-note{font-size:13.5px;line-height:1.4}
+
+/* en-tête sur une seule ligne */
+.top .hello span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-r .sync,.top-r .sync *{white-space:nowrap}
+.top-r{flex:none}
 </style>
 
 <div id="scroll">
@@ -1221,10 +1239,11 @@ function minCard(){
   if (p===null) return `<button class="panel min-card" data-act="minimum"><span class="label">Épargne minimum · ${esc(S.minimum.nom||'Mon projet')}</span><span class="small muted">Saisis ton salaire du mois dans l'onglet Budget pour que Socle surveille tes ${fmt0(m)}.</span></button>`;
   const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m;
   return `<button class="panel min-card" data-act="minimum">
-    <span class="sec-head" style="width:100%"><span class="label">Épargne minimum · ${esc(S.minimum.nom||'Mon projet')}</span><span class="pill ${ok?'good':'bad'}">${ok?'Respecté':'En dessous'}</span></span>
-    <span class="num" style="font-size:15px">Épargne du mois prévue : <b style="color:var(--${ok?'ink':'bad'})">${fmt0(p)}</b> <span class="muted">/ ${fmt0(m)}</span></span>
+    <span class="sec-head" style="width:100%"><span class="label">Épargne minimum · ${esc(S.minimum.nom||'Mon projet')}</span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Pas atteint'}</span></span>
+    <span class="min-cols"><span><span class="lbl">Il te restera à épargner</span><b class="num" style="color:var(--${ok?'ink':'bad'})">${fmt0(Math.max(0,p))}</b></span><span><span class="lbl">Ton minimum</span><b class="num">${fmt0(m)}</b></span></span>
     <span class="bar" style="--gc:var(${ok?'--good':'--bad'})"><i style="width:${(r*100).toFixed(1)}%"></i></span>
-    <span class="small muted">${ok?`Marge pour les dépenses hors budget : <b style="color:var(--ink)">${fmt0(marge)}</b>`:`Il manque ${fmt0(-marge)} ce mois-ci.`}</span>
+    <span class="min-note ${ok?'muted':''}">${ok?`C'est bon : il te reste <b style="color:var(--ink)">${fmt0(marge)}</b> de marge pour les imprévus.`:`Il manque <b style="color:var(--bad)">${fmt0(-marge)}</b> pour atteindre ton minimum. Baisse une enveloppe ou un prélèvement.`}</span>
+    <span class="small muted">Calcul : salaire − prélèvements − enveloppes.</span>
   </button>`;
 }
 
@@ -1254,7 +1273,7 @@ function render(enter){
   const tb = document.getElementById('toolsBtn'); tb.innerHTML = ico('tools');
   const eb = document.getElementById('eyeBtn'); eb.innerHTML = ico(discret?'eyeoff':'eye'); eb.setAttribute('aria-label', discret?'Afficher les montants':'Masquer les montants'); eb.setAttribute('aria-pressed', discret); document.documentElement.classList.toggle('discret', discret); tab==='outils' ? tb.setAttribute('aria-current','page') : tb.removeAttribute('aria-current');
   const h = new Date().getHours(), date = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  document.getElementById('sub').textContent = tab==='accueil' ? (h<5||h>=18?'Bonsoir':'Bonjour')+' · '+date : date.charAt(0).toUpperCase()+date.slice(1);
+  document.getElementById('sub').textContent = date.charAt(0).toUpperCase()+date.slice(1);
   document.getElementById('title').textContent = TITLES[tab];
   const banner = S.example ? `<div class="example"><p><b>Données d'exemple.</b> Explore, puis démarre avec tes vrais chiffres.</p><button class="btn sm" data-act="start">Commencer</button></div>` : '';
   view.innerHTML = banner + ({accueil:vAccueil, plan:vPlan, coffres:vCoffres, revolut:vRevolut, outils:vOutils}[tab])();
@@ -1278,14 +1297,6 @@ function vAccueil(){
     <div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>
     ${spark(ks)}
   </section>
-  <div class="qa">
-    <button data-qa="dep"><span class="c">${ico('down')}</span>Dépense</button>
-    <button data-qa="ep" class="main"><span class="c">${ico('up')}</span>Épargner</button>
-    <button data-tab="plan"><span class="c">${ico('plan')}</span>Budget</button>
-    <button data-tab="coffres"><span class="c">${ico('vault')}</span>Coffres</button>
-  </div>
-  ${bilanCta()}
-  ${backupDue()?`<button class="bilan-cta" data-act="backup"><span class="ico" style="--kc:var(--k2)">${ico('download')}</span><span class="grow"><b>Fais ta sauvegarde du mois</b><span class="small muted">Un fichier à garder, au cas où</span></span>${ico('right','chev')}</button>`:''}
   ${monthCard(K)}
   ${minCard()}
   ${(S.prevus||[]).length?`<section class="section"><div class="sec-head"><h2>Achats prévus</h2><button class="link" data-tab="plan">Tout voir</button></div><div class="list">${[...S.prevus].sort((a,b)=>a.mois.localeCompare(b.mois)).slice(0,2).map(prevuRow).join('')}</div></section>`:''}
@@ -1296,7 +1307,7 @@ function vAccueil(){
   </section>`:''}
   <section class="section">
     <div class="sec-head"><h2>Mes coffres</h2><button class="link" data-tab="coffres">Tout voir</button></div>
-    <div class="rail">${S.objectifs.map(vaultMini).join('')}<button class="vault-mini add" data-act="new-goal">${ico('plus')}<span>Nouveau coffre</span></button></div>
+    ${(()=>{ const shown = S.objectifs.slice(0,4); return `<div class="vault-grid">${shown.map(vaultMini).join('')}<button class="vault-mini add${shown.length%2===0?' wide':''}" data-act="new-goal">${ico('plus')}<span>Nouveau coffre</span></button></div>`; })()}
   </section>`;
 }
 function monthCard(K){
@@ -1363,7 +1374,7 @@ function vaultMini(o){
 function insights(couv, taux){
   const out = [], add = (i, c, t) => out.push(`<div class="insight"><span class="ico" style="--kc:var(${c})">${ico(i)}</span><p>${t}</p></div>`);
   const K = curKey(), L = shiftKey(K,-1), pl = plan(K), pi = promoInfo();
-  if (pl.R>0 && pl.libre<0) add('alert','--bad', `Ton plan dépasse ton revenu de <b>${fmt0(-pl.libre)}</b>. Baisse une enveloppe ou un abonnement.`);
+  if (pl.R>0 && pl.libre<0) add('alert','--bad', `Prélèvements, enveloppes et épargne automatique dépassent ton salaire de <b>${fmt0(-pl.libre)}</b>. Baisse une enveloppe, un abonnement ou ton épargne automatique.`);
   S.enveloppes.forEach(e=>{ const st = envStatus(e,K); if (st.etat==='bad') add('alert','--bad', `Enveloppe <b>${esc(e.nom)}</b> dépassée de <b>${fmt0(st.s-st.pl)}</b>. Reprends sur une autre enveloppe pour rester dans ton plan.`); });
   S.enveloppes.forEach(e=>{ const s = spent(e.id,L); if (e.plafond>0 && s>e.plafond) add('alert','--warn', `Le mois dernier, <b>${esc(e.nom)}</b> a dépassé de ${fmt0(s-e.plafond)}. Ton plafond de ${fmt0(e.plafond)} est peut-être trop serré.`); });
   if (pi.actif) add('gift','--info', `Offre Revolut à <b>5,25 %</b> encore <b>${pi.reste} jours</b>. C'est le moment de remplir ton compte épargne.`);
@@ -1416,6 +1427,7 @@ function vPlan(){
     </div>
   </section>
 
+  ${isCur?bilanCta():''}
   <button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b><span class="small muted">Enveloppes tenues, dépenses et épargne du mois</span></span>${ico('right','chev')}</button>
 
   ${donut(K)}
@@ -1722,6 +1734,7 @@ async function envoyerRappels(){
 function oReglages(){
   const nb = S.depenses.length + S.mouvements.length;
   return `
+  ${backupDue()?`<button class="bilan-cta" data-act="backup"><span class="ico" style="--kc:var(--k2)">${ico('download')}</span><span class="grow"><b>Fais ta sauvegarde du mois</b><span class="small muted">Un fichier à garder, au cas où</span></span>${ico('right','chev')}</button>`:''}
   <section class="set-group"><span class="label">Apparence</span><div class="list">
     <div class="set-row set-col"><span class="grow"><b>Thème</b><span class="small muted">Automatique suit le réglage de ton iPhone</span></span>${segPref('theme',[['auto','Auto'],['light','Clair'],['dark','Sombre']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Taille du texte</b></span>${segPref('text',[['normal','Normale'],['grand','Grande']])}</div>
