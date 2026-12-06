@@ -1078,7 +1078,7 @@ const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).re
 const comptesEp = () => { const l = S.comptes.filter(c=>c.type!=='courant'); return l.length ? l : S.comptes; };
 const idsEp = () => new Set(comptesEp().map(c=>c.id));
 const total = () => comptesEp().reduce((s,c)=>s+solde(c),0);
-const revolutEp = () => S.comptes.filter(c=>c.type==='revolut');
+const revolutEp = () => { const l = S.comptes.filter(c=>c.type==='revolut'); return l.length ? l : comptesEp(); };
 const soldeRevolut = () => revolutEp().reduce((s,c)=>s+solde(c),0);
 const epargneObj = o => (o.initial||0) + S.mouvements.filter(m=>m.objId===o.id).reduce((s,m)=>s+m.montant,0);
 const netMonth = k => { const ids = idsEp(); return S.mouvements.filter(m=>ids.has(m.compteId) && monthKey(m.date)===k).reduce((s,m)=>s+m.montant,0); };
