@@ -1033,11 +1033,14 @@ try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil'
 
 /* ---------- Épargne ---------- */
 const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).reduce((s,m)=>s+m.montant,0);
-const total = () => S.comptes.reduce((s,c)=>s+solde(c),0);
+/* « Mon épargne » = comptes d'épargne seulement : le compte courant (dépenses du mois) n'est pas compté */
+const comptesEp = () => { const l = S.comptes.filter(c=>c.type!=='courant'); return l.length ? l : S.comptes; };
+const idsEp = () => new Set(comptesEp().map(c=>c.id));
+const total = () => comptesEp().reduce((s,c)=>s+solde(c),0);
 const revolutEp = () => S.comptes.filter(c=>c.type==='revolut');
 const soldeRevolut = () => revolutEp().reduce((s,c)=>s+solde(c),0);
 const epargneObj = o => (o.initial||0) + S.mouvements.filter(m=>m.objId===o.id).reduce((s,m)=>s+m.montant,0);
-const netMonth = k => S.mouvements.filter(m=>monthKey(m.date)===k).reduce((s,m)=>s+m.montant,0);
+const netMonth = k => { const ids = idsEp(); return S.mouvements.filter(m=>ids.has(m.compteId) && monthKey(m.date)===k).reduce((s,m)=>s+m.montant,0); };
 const lastMonths = n => { const out=[], K=curKey(); for(let i=n-1;i>=0;i--) out.push(shiftKey(K,-i)); return out; };
 function promoInfo(){
   if (!S.promo?.actif) return {actif:false};
@@ -1331,8 +1334,8 @@ function upcoming(){
     <div class="list">${list.map(({f,d})=>{ const n = Math.round((new Date(d+'T12:00')-new Date(t+'T12:00'))/864e5); return `<button class="row" data-edit-fixe="${f.id}">${catIco(f.cat)}<span class="grow"><span class="t">${esc(f.nom)}</span><span class="s">${n===0?"Aujourd'hui":n===1?'Demain':'Dans '+n+' jours'} · ${dayMonth(d)}</span></span><span class="amt">−${fmtA(f.montant)}</span></button>`; }).join('')}</div></section>`;
 }
 function spark(ks){
-  const base = S.comptes.reduce((s,c)=>s+(c.initial||0),0);
-  const vals = ks.map(k => base + S.mouvements.filter(m=>monthKey(m.date)<=k).reduce((s,m)=>s+m.montant,0));
+  const ids = idsEp(), base = comptesEp().reduce((s,c)=>s+(c.initial||0),0);
+  const vals = ks.map(k => base + S.mouvements.filter(m=>ids.has(m.compteId) && monthKey(m.date)<=k).reduce((s,m)=>s+m.montant,0));
   const W=320,H=50,pad=5, mx=Math.max(...vals), mn=Math.min(...vals), rg=(mx-mn)||1;
   if (mx===mn) return `<p class="spark-empty">Ta courbe d'épargne apparaîtra dès ton premier versement.</p>`;
   const pts = vals.map((v,i)=>[pad+i*(W-2*pad)/(vals.length-1), pad+(1-(v-mn)/rg)*(H-2*pad)]);
