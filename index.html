@@ -1452,7 +1452,7 @@ function envRow(e, k){
 function vPlan(){
   const K = viewK, isCur = K===curKey(), pl = plan(K), saisi = (S.revenus||{})[K] > 0, moy = moyenneSalaire(K);
   const fx = [...S.fixes].sort((a,b)=>((a.freq||'mois')!=='mois')-((b.freq||'mois')!=='mois') || a.jour-b.jour);
-  const dep = S.depenses.filter(d=>monthKey(d.date)===K).sort((a,b)=>b.date.localeCompare(a.date));
+  const dep = S.depenses.filter(d=>monthKey(d.date)===K).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   const segs = [['Prélèvements fixes',pl.F,'--k3'],['Enveloppes',pl.E,'--k2'],...(pl.Pv>0?[['Achats prévus',pl.Pv,'--k4']]:[]),['Épargne automatique',pl.A,'--k1']];
   const ho = horsEnv(K);
   return `
@@ -1545,7 +1545,7 @@ function repartition(pl){
 
 function vCoffres(){
   const tot = S.objectifs.reduce((s,o)=>s+o.cible,0), done = S.objectifs.reduce((s,o)=>s+Math.min(o.cible,Math.max(0,epargneObj(o))),0);
-  const rec = [...S.mouvements].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  const rec = [...S.mouvements].reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
   return `
   ${S.objectifs.length?`<p class="muted num" style="margin-top:-12px"><b style="color:var(--ink)">${fmt0(done)}</b> mis de côté sur ${fmt0(tot)}</p>`:''}
   <div class="section">${S.objectifs.map(vaultCard).join('') || `<div class="panel empty">Un coffre, c'est un objectif : permis, moto, voyage…</div>`}</div>
@@ -1577,8 +1577,8 @@ function movRow(m){
 function vRevolut(){
   const bal = soldeRevolut(), pi = promoInfo(), n = netYear(bal), au = autoMensuel();
   return `
-  <section class="hero" aria-label="Compte épargne Revolut">
-    <span class="label">Compte épargne Revolut</span>
+  <section class="hero" aria-label="Mon épargne">
+    <span class="label">Mon épargne</span>
     <div class="big num" data-n="${bal}" data-f="big" data-k="bal">${bigAmount(bal)}</div>
     <div class="delta"><span class="up-badge num">+${fmt(n/12)}</span><span>d'intérêts par mois, après impôts</span></div>
     <button class="hero-btn" data-act="solde">${ico('sync2')}Mettre à jour avec mon vrai solde</button>
@@ -2304,7 +2304,7 @@ function envSheet(e, after){
   const K = curKey(), L = shiftKey(K,-1);
   let hist = '';
   if (!isNew){
-    const st = envStatus(e,K), last = spent(e.id,L), deps = S.depenses.filter(d=>d.envId===e.id && monthKey(d.date)===K).sort((a,b)=>b.date.localeCompare(a.date));
+    const st = envStatus(e,K), last = spent(e.id,L), deps = S.depenses.filter(d=>d.envId===e.id && monthKey(d.date)===K).reverse().sort((a,b)=>b.date.localeCompare(a.date));
     hist = `<div class="stats"><div class="stat flat"><span>Ce mois-ci</span><b class="num">${fmt0(st.s)}</b><span>${st.pl>0?(st.reste>=0?'reste '+fmt0(st.reste):'dépassé de '+fmt0(-st.reste)):'&nbsp;'}</span></div><div class="stat flat"><span>Mois dernier</span><b class="num">${fmt0(last)}</b><span>${e.plafond>0?(last>e.plafond?'au-dessus du plafond':'sous le plafond'):'&nbsp;'}</span></div></div>
     <button type="button" class="btn ghost sm" data-quick-env="${e.id}">Ajouter une dépense ici</button>
     ${deps.length?`<div class="list inset">${deps.map(depRow).join('')}</div>`:''}`;
@@ -2383,11 +2383,11 @@ function compteSheet(c){
   });
 }
 function historySheet(){
-  const groups = {}; [...S.mouvements].sort((a,b)=>b.date.localeCompare(a.date)).forEach(m=>{ (groups[monthKey(m.date)] ||= []).push(m); });
+  const groups = {}; [...S.mouvements].reverse().sort((a,b)=>b.date.localeCompare(a.date)).forEach(m=>{ (groups[monthKey(m.date)] ||= []).push(m); });
   openSheet('Historique', Object.keys(groups).map(k=>`<div class="sec-head"><span class="label">${monthName(k)}</span><span class="amt num small">${netMonth(k)>=0?'+':''}${fmt0(netMonth(k))}</span></div><div class="list inset">${groups[k].map(movRow).join('')}</div>`).join('') || '<div class="empty">Aucun mouvement.</div>', null, null);
 }
 function allDepSheet(){
-  const deps = S.depenses.filter(d=>monthKey(d.date)===viewK).sort((a,b)=>b.date.localeCompare(a.date));
+  const deps = S.depenses.filter(d=>monthKey(d.date)===viewK).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   openSheet('Dépenses · '+monthName(viewK), `<div class="list inset">${deps.map(depRow).join('')}</div>`, null, null);
 }
 
