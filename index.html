@@ -800,11 +800,14 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 
 .hrail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;contain:inline-size;overscroll-behavior-x:contain}
 .hrail::-webkit-scrollbar{display:none}
-.hrail .acard{box-shadow:none;flex:0 0 100%;min-width:0;scroll-snap-align:start;transform:none!important;touch-action:pan-x pan-y}
+.hrail .acard{box-shadow:none!important;flex:0 0 100%;min-width:0;scroll-snap-align:start;transform:none!important;touch-action:pan-x pan-y}
 .hdots{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}
 .hdots i{width:6px;height:6px;border-radius:50%;background:var(--muted,#8a8f98);opacity:.35;transition:opacity .2s}
 .hdots i.on{opacity:.9}
 .up-badge.dn{background:rgba(255,255,255,.14);color:var(--hero-ink)}
+.cc-info{margin-top:auto;width:100%;border-top:1px solid var(--hero-line);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.cc-info .cci{display:flex;justify-content:space-between;gap:10px;color:var(--hero-muted)}
+.cc-info .cci b{color:var(--hero-ink);font-weight:600;white-space:nowrap}
 </style>
 
 <div id="scroll">
@@ -1318,14 +1321,19 @@ const rank = {bad:0,warn:1,good:2,'':3};
 function heroRail(tot, cur, ks){
   const card = (label, n, key, sub, extra, first) => `<section class="hero acard" aria-label="${esc(label)}"><span class="label">${esc(label)}</span><div class="big num" data-n="${n}" data-f="big" data-k="${key}">${bigAmount(n)}</div>${sub}${extra||''}</section>`;
   const first = card('Mon épargne', tot, 'tot', `<div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>`, spark(ks));
+  const ccInfo = K => {
+    const due = S.fixes.filter(f=>(f.freq||'mois')==='mois').map(f=>({f, d:nextDue(f)})).sort((x,y)=>x.d.localeCompare(y.d));
+    const left = due.filter(x=>monthKey(x.d)===K), sum = left.reduce((t,x)=>t+x.f.montant,0), nx = due[0];
+    return `<div class="cc-info"><div class="cci"><span>Prélèvements restants ce mois-ci</span><b class="num">−${fmt0(sum)}</b></div>${nx?`<div class="cci"><span>Prochain · ${esc(nx.f.nom)} · ${dayMonth(nx.d)}</span><b class="num">−${fmt0(nx.f.montant)}</b></div>`:''}</div>`;
+  };
   const ep = comptesEp(), cc = S.comptes.filter(c=>c.type==='courant');
   const others = (ep.length>1 && ep.some(c=>c.type!=='courant') ? ep.filter(c=>c.type!=='courant') : []).concat(cc);
   const pref = curKey();
   const slides = others.map(c => c.type==='courant'
-    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmt0(ccSpent(pref))}</span><span>dépensé ce mois-ci</span></div>`, '')
+    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmt0(ccSpent(pref))}</span><span>dépensé ce mois-ci</span></div>`, ccInfo(pref))
     : card(c.nom||'Compte', solde(c), 'acc'+c.id, `<div class="delta"><span>Compte épargne</span></div>`, ''));
   if (!slides.length) return first;
-  const all = [first].concat(slides), i = Math.min(heroIdx, all.length-1);
+  const all = (cc.length ? slides.filter((_,k)=>others[k].type==='courant').concat([first], slides.filter((_,k)=>others[k].type!=='courant')) : [first].concat(slides)), i = Math.min(heroIdx, all.length-1);
   return `<div class="hrail" id="hrail" data-i="${i}">${all.join('')}</div><div class="hdots" aria-hidden="true">${all.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`;
 }
 let heroIdx = 0;
