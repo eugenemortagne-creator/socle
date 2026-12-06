@@ -1684,6 +1684,38 @@ function oDefi(){
 }
 function segPref(k, opts){ return `<div class="seg" role="group" aria-label="${k}">${opts.map(([v,l])=>`<button type="button" data-pref="${k}" data-pv="${v}" aria-pressed="${String(prefs[k])===String(v)}">${l}</button>`).join('')}</div>`; }
 function togPref(k, label){ return `<button class="tog" role="switch" aria-checked="${!!prefs[k]}" data-pref-tog="${k}" aria-label="${label}"></button>`; }
+
+/* ---------- Rappels de virement (fichier Calendrier .ics) ---------- */
+const icsEsc = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const eurTxt = n => (Math.round(n*100)/100).toFixed(2).replace('.',',').replace(',00','') + ' €';
+function rappelsList(){ return S.fixes.filter(f=>(f.freq||'mois')==='mois' && f.montant>0).sort((a,b)=>a.jour-b.jour); }
+function buildIcs(){
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  const out = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Socle//Rappels de virement//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Socle'];
+  rappelsList().forEach(f=>{
+    const d = nextDue(f).replace(/-/g,''), j = Math.min(f.jour,31);
+    const rule = j>28 ? 'FREQ=MONTHLY;BYMONTHDAY=-1' : 'FREQ=MONTHLY;BYMONTHDAY='+j;
+    const m = eurTxt(f.montant);
+    out.push('BEGIN:VEVENT','UID:socle-'+f.id+'@socle',
+      'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'RRULE:'+rule,
+      'SUMMARY:'+icsEsc('Prélèvement demain : '+m+' ('+f.nom+')'),
+      'DESCRIPTION:'+icsEsc('Vire '+m+' de ton compte épargne vers ton compte courant avant demain, pour que le prélèvement « '+f.nom+' » passe.'),
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Prélèvement demain : '+m+' ('+f.nom+')'),'TRIGGER:-PT6H','END:VALARM',
+      'END:VEVENT');
+  });
+  out.push('END:VCALENDAR');
+  return out.join('\r\n') + '\r\n';
+}
+async function envoyerRappels(){
+  if (!rappelsList().length){ toast('Aucun prélèvement mensuel à rappeler'); return; }
+  const text = buildIcs(), blob = new Blob([text],{type:'text/calendar;charset=utf-8'});
+  try{
+    const file = new File([blob],'socle-rappels.ics',{type:'text/calendar'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Rappels de virement Socle'}); return; }
+  }catch(e){ if (e && e.name==='AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'socle-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
+}
 function oReglages(){
   const nb = S.depenses.length + S.mouvements.length;
   return `
@@ -1702,6 +1734,12 @@ function oReglages(){
   <section class="set-group"><span class="label">Confidentialité</span><div class="list">
     <div class="set-row"><span class="grow"><b>Masquer les montants</b><span class="small muted">Floute tes chiffres maintenant (aussi avec l'œil en haut)</span></span><button class="tog" role="switch" aria-checked="${discret}" data-act="discret" aria-label="Masquer les montants"></button></div>
     <div class="set-row"><span class="grow"><b>Masqués à l'ouverture</b><span class="small muted">Tes montants sont floutés à chaque lancement</span></span>${togPref('discretStart','Masqués à l\'ouverture')}</div>
+  </div></section>
+
+  <section class="set-group"><span class="label">Rappels de virement</span><div class="list">
+    <div class="set-row set-col" style="gap:10px"><span class="grow"><b>Prévenu la veille de chaque prélèvement</b><span class="small muted">Une notification à 18 h la veille, par exemple « Prélèvement demain : 29,99 € (Salle de sport) », pour te laisser virer l'argent du compte épargne vers ton compte courant.</span></span>
+      <button class="btn" data-act="ics">${ico('plan')} Ajouter à mon Calendrier (${rappelsList().length})</button>
+      <span class="small muted">Dans la fenêtre qui s'ouvre, choisis « Calendrier » puis « Ajouter tout ». Si tu modifies un prélèvement, refais la même chose : les rappels sont mis à jour, pas dupliqués.</span></div>
   </div></section>
 
   <section class="set-group"><span class="label">Données</span><div class="list">
@@ -2332,6 +2370,7 @@ document.addEventListener('click', async e => {
     case 'solde': return soldeSheet();
     case 'import-csv': return importSheet();
     case 'backup': return saveFile();
+    case 'ics': return envoyerRappels();
     case 'restore': return restoreFile();
     case 'plan-toggle': { const k = d.pk; S.planOff = S.planOff || {}; if (S.planOff[k]) delete S.planOff[k]; else S.planOff[k] = true; buzz(8); return commit(); }
     case 'bilan': return bilanSheet(viewK);
