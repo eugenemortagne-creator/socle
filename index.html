@@ -809,6 +809,8 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .cc-info .cci{display:flex;justify-content:space-between;gap:10px;color:var(--hero-muted)}
 .cc-info .cci b{color:var(--hero-ink);font-weight:600;white-space:nowrap}
 .list.imp{overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;max-height:50vh}
+.list.imp{max-height:none!important;overflow:visible!important;touch-action:auto}
+#sheet:has(.imp) .btns{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:2;background:var(--surface);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 14px -8px var(--surface)}
 </style>
 
 <div id="scroll">
