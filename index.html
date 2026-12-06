@@ -797,6 +797,14 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .min-ln.strong{color:var(--ink);font-weight:600;font-size:16px}
 .min-ln.strong b{font-size:20px;font-weight:700}
 .min-sep{height:1px;background:var(--line);margin:2px 0}
+
+.hrail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;contain:inline-size;overscroll-behavior-x:contain}
+.hrail::-webkit-scrollbar{display:none}
+.hrail .acard{box-shadow:none;flex:0 0 100%;min-width:0;scroll-snap-align:start;transform:none!important;touch-action:pan-x pan-y}
+.hdots{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}
+.hdots i{width:6px;height:6px;border-radius:50%;background:var(--muted,#8a8f98);opacity:.35;transition:opacity .2s}
+.hdots i.on{opacity:.9}
+.up-badge.dn{background:rgba(255,255,255,.14);color:var(--hero-ink)}
 </style>
 
 <div id="scroll">
@@ -1057,7 +1065,9 @@ try{ discret = prefs.discretStart || localStorage.getItem(KEY+'.discret')==='1';
 try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil') : prefs.start; if (!['accueil','plan','coffres','revolut','outils'].includes(tab)) tab='accueil'; }catch(e){}
 
 /* ---------- Épargne ---------- */
-const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).reduce((s,m)=>s+m.montant,0);
+const ccAcc = () => S.comptes.find(c=>c.type==='courant') || null;
+const ccSpent = (pref) => S.depenses.filter(d=>d.cc && (!pref || d.date.startsWith(pref))).reduce((s,d)=>s+d.montant,0);
+const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).reduce((s,m)=>s+m.montant,0) - (ccAcc() && ccAcc().id===c.id ? ccSpent() : 0);
 /* « Mon épargne » = comptes d'épargne seulement : le compte courant (dépenses du mois) n'est pas compté */
 const comptesEp = () => { const l = S.comptes.filter(c=>c.type!=='courant'); return l.length ? l : S.comptes; };
 const idsEp = () => new Set(comptesEp().map(c=>c.id));
@@ -1197,7 +1207,7 @@ function boughtSheet(p){
     <div class="field"><label for="b_d">Date</label><input id="b_d" type="date" value="${today()}"></div>`,
   () => {
     const a = num(val('b_m')); if (a<=0) return err('Indique le prix payé.');
-    const i = S.prevus.findIndex(x=>x.id===p.id), item = S.prevus[i], dep = {id:uid(), date:val('b_d')||today(), montant:a, envId:null, prevu:true, note:p.nom};
+    const i = S.prevus.findIndex(x=>x.id===p.id), item = S.prevus[i], dep = {id:uid(), date:val('b_d')||today(), montant:a, envId:null, prevu:true, cc:true, note:p.nom};
     S.depenses.push(dep); S.prevus.splice(i,1);
     closeSheet(); commit(); setTimeout(()=>confetti(60), 250);
     toast(`${p.nom} acheté${a<p.montant?` (${fmt0(p.montant-a)} économisés)`:''}`, () => { S.depenses = S.depenses.filter(x=>x.id!==dep.id); S.prevus.splice(i,0,item); commit('Annulé'); });
@@ -1299,10 +1309,35 @@ function render(enter){
   view.innerHTML = banner + ({accueil:vAccueil, plan:vPlan, coffres:vCoffres, revolut:vRevolut, outils:vOutils}[tab])();
   if (tab==='outils' && outil==='simu') drawSim();
   if (enter){ view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); clearTimeout(render.t); render.t = setTimeout(()=>view.classList.remove('enter'), 1400); }
-  countUps();
+  restoreRail(); countUps();
 }
 const bigAmount = n => { const [e,c] = fmt(n).split(','); return c ? `${esc(e)}<small>,${esc(c)}</small>` : esc(fmt(n)); };
 const rank = {bad:0,warn:1,good:2,'':3};
+
+
+function heroRail(tot, cur, ks){
+  const card = (label, n, key, sub, extra, first) => `<section class="hero acard" aria-label="${esc(label)}"><span class="label">${esc(label)}</span><div class="big num" data-n="${n}" data-f="big" data-k="${key}">${bigAmount(n)}</div>${sub}${extra||''}</section>`;
+  const first = card('Mon épargne', tot, 'tot', `<div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>`, spark(ks));
+  const ep = comptesEp(), cc = S.comptes.filter(c=>c.type==='courant');
+  const others = (ep.length>1 && ep.some(c=>c.type!=='courant') ? ep.filter(c=>c.type!=='courant') : []).concat(cc);
+  const pref = curKey();
+  const slides = others.map(c => c.type==='courant'
+    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmt0(ccSpent(pref))}</span><span>dépensé ce mois-ci</span></div>`, '')
+    : card(c.nom||'Compte', solde(c), 'acc'+c.id, `<div class="delta"><span>Compte épargne</span></div>`, ''));
+  if (!slides.length) return first;
+  const all = [first].concat(slides), i = Math.min(heroIdx, all.length-1);
+  return `<div class="hrail" id="hrail" data-i="${i}">${all.join('')}</div><div class="hdots" aria-hidden="true">${all.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`;
+}
+let heroIdx = 0;
+function restoreRail(){
+  const r = document.getElementById('hrail'); if (!r) return;
+  const w = r.clientWidth; if (w) r.scrollLeft = heroIdx * (w + 10);
+}
+document.addEventListener('scroll', e => {
+  const r = e.target; if (!r || r.id!=='hrail') return;
+  const i = Math.round(r.scrollLeft / (r.clientWidth + 10)); if (i===heroIdx) return;
+  heroIdx = i; document.querySelectorAll('.hdots i').forEach((d,k)=>d.classList.toggle('on',k===i));
+}, true);
 
 function vAccueil(){
   const tot = total(), ks = lastMonths(6), cur = netMonth(ks[5]), K = curKey(), pl = plan();
@@ -1310,12 +1345,7 @@ function vAccueil(){
   const couv = essentiels>0 ? tot/essentiels : 0, taux = pl.R>0 ? cur/pl.R*100 : 0;
   const envs = S.enveloppes.filter(e=>e.plafond>0).map(e=>({e, st:envStatus(e,K)})).sort((a,b)=>rank[a.st.etat]-rank[b.st.etat] || b.st.r-a.st.r).slice(0,3);
   return `
-  <section class="hero" aria-label="Épargne totale">
-    <span class="label">Mon épargne</span>
-    <div class="big num" data-n="${tot}" data-f="big" data-k="tot">${bigAmount(tot)}</div>
-    <div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>
-    ${spark(ks)}
-  </section>
+  ${heroRail(tot, cur, ks)}
   ${monthCard(K)}
   ${minCard()}
   ${(S.prevus||[]).length?`<section class="section"><div class="sec-head"><h2>Achats prévus</h2><button class="link" data-tab="plan">Tout voir</button></div><div class="list">${[...S.prevus].sort((a,b)=>a.mois.localeCompare(b.mois)).slice(0,2).map(prevuRow).join('')}</div></section>`:''}
@@ -2144,7 +2174,7 @@ function quickSheet(mode, preset={}){
       const envId = pressed('q_env') || null, date = qDate(), note = val('q_n').trim();
       guardEnv = envId;
       return guard(a, 0, () => {
-      S.depenses.push({id:uid(), date, montant:a, envId, note});
+      S.depenses.push({id:uid(), date, montant:a, envId, note, cc:true});
       closeSheet(); buzz(12); const e = S.enveloppes.find(x=>x.id===envId);
       if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmt0(st.reste)}` : `${e.nom} dépassé de ${fmt0(-st.reste)}`); flashEnv(envId); }
       else commit('Dépense ajoutée');
@@ -2237,7 +2267,7 @@ function confetti(n=80, x, y){
 }
 let tiltEl = null;
 function tilt(e){
-  const h = e.target.closest && e.target.closest('.hero'); if (!h || reduced) return;
+  const h = e.target.closest && e.target.closest('.hero:not(.acard)'); if (!h || reduced) return;
   if (e.pointerType!=='mouse' && e.type==='pointermove' && tiltEl!==h) return;
   const r = h.getBoundingClientRect(), px = (e.clientX-r.left)/r.width, py = (e.clientY-r.top)/r.height;
   h.classList.add('tilting');
@@ -2245,11 +2275,11 @@ function tilt(e){
   h.style.setProperty('--mx', (px*100).toFixed(1)+'%'); h.style.setProperty('--my', (py*100).toFixed(1)+'%');
 }
 function untilt(){ document.querySelectorAll('.hero').forEach(h=>{ h.classList.remove('tilting'); h.style.setProperty('--rx','0deg'); h.style.setProperty('--ry','0deg'); h.style.setProperty('--mx','70%'); h.style.setProperty('--my','0%'); }); tiltEl = null; }
-document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('.hero'); if (h){ tiltEl = h; tilt(e); } });
+document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('.hero:not(.acard)'); if (h){ tiltEl = h; tilt(e); } });
 document.addEventListener('pointermove', e => { if (tiltEl || e.pointerType==='mouse') tilt(e); });
 document.addEventListener('pointerup', untilt); document.addEventListener('pointercancel', untilt);
 document.addEventListener('pointerleave', untilt);
-document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.hero') && !e.relatedTarget?.closest?.('.hero')) untilt(); });
+document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.hero:not(.acard)') && !e.relatedTarget?.closest?.('.hero')) untilt(); });
 function depSheet(d){
   openSheet('Modifier la dépense', `
     <div class="field"><label for="d_m">Montant</label><input id="d_m" inputmode="decimal" value="${d.montant}"></div>
@@ -2478,7 +2508,7 @@ function autoRun(){
     for (let k = f.since; k <= K; k = shiftKey(k,1)){
       const tag = f.id+'|'+k; if (S.fixLog[tag]) continue;
       if (k===K && Math.min(f.jour, daysIn(k)) > day) continue;
-      S.depenses.push({id:uid(), date:inMonth(k, f.jour), montant:f.montant, envId:null, fixeId:f.id, note:f.nom});
+      S.depenses.push({id:uid(), date:inMonth(k, f.jour), montant:f.montant, envId:null, fixeId:f.id, cc:true, note:f.nom});
       S.fixLog[tag] = 1; changed++;
     }
   });
