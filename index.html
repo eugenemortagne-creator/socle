@@ -811,6 +811,7 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .list.imp{overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;max-height:50vh}
 .list.imp{max-height:none!important;overflow:visible!important;touch-action:auto}
 #sheet:has(.imp) .btns{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:2;background:var(--surface);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 14px -8px var(--surface)}
+.hrail>.panel{flex:0 0 100%;min-width:0;scroll-snap-align:start;margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 </style>
 
 <div id="scroll">
@@ -1336,18 +1337,18 @@ function heroRail(tot, cur, ks){
     ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmt0(ccSpent(pref))}</span><span>dépensé ce mois-ci</span></div>`, ccInfo(pref))
     : card(c.nom||'Compte', solde(c), 'acc'+c.id, `<div class="delta"><span>Compte épargne</span></div>`, ''));
   if (!slides.length) return first;
-  const all = (cc.length ? slides.filter((_,k)=>others[k].type==='courant').concat([first], slides.filter((_,k)=>others[k].type!=='courant')) : [first].concat(slides)), i = Math.min(heroIdx, all.length-1);
+  const all = (cc.length ? slides.filter((_,k)=>others[k].type==='courant').concat([first], slides.filter((_,k)=>others[k].type!=='courant')) : [first].concat(slides)), i = Math.min(railIdx.hrail, all.length-1);
   return `<div class="hrail" id="hrail" data-i="${i}">${all.join('')}</div><div class="hdots" aria-hidden="true">${all.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`;
 }
-let heroIdx = 0;
+let heroIdx = 0; const railIdx = {hrail:0, mrail:0};
 function restoreRail(){
-  const r = document.getElementById('hrail'); if (!r) return;
-  const w = r.clientWidth; if (w) r.scrollLeft = heroIdx * (w + 10);
+  document.querySelectorAll('.hrail').forEach(r=>{ const w = r.clientWidth; if (w) r.scrollLeft = (railIdx[r.id]||0) * (w + 10); });
 }
 document.addEventListener('scroll', e => {
-  const r = e.target; if (!r || r.id!=='hrail') return;
-  const i = Math.round(r.scrollLeft / (r.clientWidth + 10)); if (i===heroIdx) return;
-  heroIdx = i; document.querySelectorAll('.hdots i').forEach((d,k)=>d.classList.toggle('on',k===i));
+  const r = e.target; if (!r || !r.classList || !r.classList.contains('hrail')) return;
+  const i = Math.round(r.scrollLeft / (r.clientWidth + 10)); if (i===railIdx[r.id]) return;
+  railIdx[r.id] = i; heroIdx = railIdx.hrail;
+  const dots = r.nextElementSibling; if (dots) dots.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===i));
 }, true);
 
 function vAccueil(){
@@ -1357,7 +1358,7 @@ function vAccueil(){
   const envs = S.enveloppes.filter(e=>e.plafond>0).map(e=>({e, st:envStatus(e,K)})).sort((a,b)=>rank[a.st.etat]-rank[b.st.etat] || b.st.r-a.st.r).slice(0,3);
   return `
   ${heroRail(tot, cur, ks)}
-  ${monthCard(K)}
+  ${monthRail(K)}
   ${minCard()}
   ${(S.prevus||[]).length?`<section class="section"><div class="sec-head"><h2>Achats prévus</h2><button class="link" data-tab="plan">Tout voir</button></div><div class="list">${[...S.prevus].sort((a,b)=>a.mois.localeCompare(b.mois)).slice(0,2).map(prevuRow).join('')}</div></section>`:''}
   ${envs.length?`<section class="section">
@@ -1369,6 +1370,33 @@ function vAccueil(){
     ${(()=>{ const shown = S.objectifs.slice(0,4); return `<div class="vault-grid">${shown.map(vaultMini).join('')}<button class="vault-mini add${shown.length%2===0?' wide':''}" data-act="new-goal">${ico('plus')}<span>Nouveau coffre</span></button></div>`; })()}
   </section>`;
 }
+
+function fixCard(K){
+  const L = S.fixes.filter(f=>(f.freq||'mois')==='mois');
+  const T = L.reduce((t,f)=>t+f.montant,0), D = L.filter(f=>fixStatus(f,K).done).reduce((t,f)=>t+f.montant,0), reste = T-D;
+  const prov = Math.max(0, totalFixes()-L.reduce((t,f)=>t+fixeMensuel(f),0));
+  const mp = monthProgress(K), r = T>0 ? D/T : 0;
+  const cc = ccAcc(), margin = cc ? solde(cc) - reste - Math.max(0,totalEnv()-spentMonth(K)) : null;
+  const nx = L.map(f=>({f, d:nextDue(f)})).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  return `<section class="panel" aria-label="Prélèvements">
+    <div class="sec-head"><h2 style="text-transform:capitalize">${monthName(K,{month:'long'})}</h2><span class="pill num">${L.filter(f=>!fixStatus(f,K).done).length} à venir</span></div>
+    <div class="month">
+      ${gauge(r, mp.elapsed, 'prélevé')}
+      <div class="kv">
+        <div><span class="label">Reste à prélever</span><b class="num" data-n="${reste}" data-f="eur0" data-k="resteFix">${fmt0(reste)}</b></div>
+        <div class="small muted num">${fmt0(D)} déjà prélevés sur ${fmt0(T)}${prov>0?`<br>+ ${fmt0(prov)} /mois mis de côté (trimestre, année)`:''}${margin!==null?(margin>=0?`<br>Il te reste <b style="color:var(--ink)">${fmt0(margin)}</b> sur ton compte courant après tout`:`<br>Il manque <b style="color:var(--bad)">${fmt0(-margin)}</b> sur ton compte courant après tout`):''}</div>
+      </div>
+    </div>
+    ${nx?`<div class="next">${catIco(nx.f.cat)}<div class="grow"><div class="small muted">Prochain prélèvement · ${dayMonth(nx.d)}</div><div style="font-weight:500">${esc(nx.f.nom)}</div></div><span class="amt">−${fmtA(nx.f.montant)}</span></div>`:''}
+  </section>`;
+}
+function monthRail(K){
+  const hasFix = S.fixes.some(f=>(f.freq||'mois')==='mois');
+  if (!hasFix) return monthCard(K);
+  const i = Math.min(railIdx.mrail, 1);
+  return `<div class="hrail" id="mrail">${monthCard(K)}${fixCard(K)}</div><div class="hdots" aria-hidden="true"><i class="${i===0?'on':''}"></i><i class="${i===1?'on':''}"></i></div>`;
+}
+
 function monthCard(K){
   const E = totalEnv(), s = spentMonth(K), mp = monthProgress(K), reste = E - s;
   const r = E>0 ? s/E : 0, parJour = mp.left>0 ? Math.max(0,reste)/mp.left : 0;
@@ -1385,7 +1413,7 @@ function monthCard(K){
     ${nx?`<div class="next">${catIco(nx.f.cat)}<div class="grow"><div class="small muted">Prochain prélèvement · ${dayMonth(nx.d)}</div><div style="font-weight:500">${esc(nx.f.nom)}</div></div><span class="amt">−${fmtA(nx.f.montant)}</span></div>`:''}
   </section>`;
 }
-function gauge(r, elapsed){
+function gauge(r, elapsed, lab){ lab = lab||'utilisé';
   const R = 44, C = 2*Math.PI*R, len = C*.75, col = r>1?'--bad':(elapsed<1 && r>elapsed+0.2)?'--warn':'--accent';
   const ang = (135 + 270*Math.min(1,elapsed))*Math.PI/180, mx = 54+R*Math.cos(ang), my = 54+R*Math.sin(ang);
   return `<svg class="gauge" viewBox="0 0 108 108" role="img" aria-label="${Math.round(r*100)} % des enveloppes utilisé">
@@ -1393,7 +1421,7 @@ function gauge(r, elapsed){
     ${r>0.005?`<circle class="arc glow" cx="54" cy="54" r="${R}" transform="rotate(135 54 54)" style="fill:none;stroke:var(${col});stroke-width:9;stroke-linecap:round" stroke-dasharray="${(len*Math.min(1,r)).toFixed(1)} ${C.toFixed(1)}"/>`:''}
     ${elapsed>0&&elapsed<1?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="3.5" style="fill:var(--ink);stroke:var(--surface);stroke-width:2"/>`:''}
     <text x="54" y="57" text-anchor="middle" style="fill:var(--ink);font:600 20px var(--f-display)">${Math.round(r*100)}%</text>
-    <text x="54" y="73" text-anchor="middle" style="fill:var(--muted);font:500 10px var(--f-body)">utilisé</text>
+    <text x="54" y="73" text-anchor="middle" style="fill:var(--muted);font:500 10px var(--f-body)">${lab}</text>
   </svg>`;
 }
 function upcoming(){
