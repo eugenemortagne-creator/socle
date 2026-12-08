@@ -824,6 +824,7 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .dres.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
 .dres.ko{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
 .discret :is(.dual .dam,.dual .small,.dres b){filter:blur(8px);transition:filter .25s}
+.bud-seg{margin:14px 0 4px}.bud-seg button{font-size:12.5px;padding:9px 2px}
 </style>
 
 <div id="scroll">
@@ -1079,7 +1080,7 @@ function writeLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch
 
 let S = ensurePrevus(migrate(readLocal()));
 writeLocal();
-let tab = 'accueil', outil = 'reglages', viewK = curKey(), discret = false, sliceSel = null;
+let budTab = 'env', tab = 'accueil', outil = 'reglages', viewK = curKey(), discret = false, sliceSel = null;
 try{ discret = prefs.discretStart || localStorage.getItem(KEY+'.discret')==='1'; }catch(e){}
 try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil') : prefs.start; if (!['accueil','plan','coffres','revolut','outils'].includes(tab)) tab='accueil'; }catch(e){}
 
@@ -1489,7 +1490,7 @@ function envRow(e, k){
 }
 
 function vPlan(){
-  const K = viewK, isCur = K===curKey(), pl = plan(K), saisi = (S.revenus||{})[K] > 0, moy = moyenneSalaire(K);
+  const bt = budTab, K = viewK, isCur = K===curKey(), pl = plan(K), saisi = (S.revenus||{})[K] > 0, moy = moyenneSalaire(K);
   const fx = [...S.fixes].sort((a,b)=>((a.freq||'mois')!=='mois')-((b.freq||'mois')!=='mois') || a.jour-b.jour);
   const dep = S.depenses.filter(d=>monthKey(d.date)===K).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   const segs = [['Prélèvements fixes',pl.F,'--k3'],['Enveloppes',pl.E,'--k2'],...(pl.Pv>0?[['Achats prévus',pl.Pv,'--k4']]:[]),['Épargne automatique',pl.A,'--k1']];
@@ -1527,9 +1528,9 @@ function vPlan(){
   ${isCur?bilanCta():''}
   <button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b><span class="small muted">Enveloppes tenues, dépenses et épargne du mois</span></span>${ico('right','chev')}</button>
 
-  ${donut(K)}
+  <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus'],['dep','Dépenses']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
 
-  <section class="section">
+  ${bt==='env'?`<section class="section">
     <div class="sec-head"><h2>Enveloppes</h2><button class="link" data-act="new-env">+ Ajouter</button></div>
     <p class="small muted">Ce que tu t'autorises à dépenser chaque mois.</p>
     ${(()=>{ const main = S.enveloppes.filter(e=>e.plafond>0), rest = S.enveloppes.filter(e=>!(e.plafond>0));
@@ -1537,26 +1538,26 @@ function vPlan(){
       return `<div class="list">${main.map(e=>envRow(e,K)).join('') || '<div class="empty">Touche une enveloppe ci-dessous pour lui donner un plafond.</div>'}
       ${rest.length||ho>0?`<details class="more" data-keep="env-rest" ${openKeep.has('env-rest')?'open':''}><summary><span class="ico">${ico('dots')}</span><span>Sans plafond <span class="muted small">(${rest.length})</span></span><span class="amt num" style="margin-left:auto;font-size:14px">${fmt0(restSpent)}</span>${ico('down','chev')}</summary>
         <div class="rows">${rest.map(e=>envRow(e,K)).join('')}${ho>0?`<div class="row"><span class="ico">${ico('dots')}</span><span class="grow"><span class="t">Hors enveloppe</span></span><span class="amt">${fmt0(ho)}</span></div>`:''}</div></details>`:''}</div>`; })()}
-  </section>
+  </section>`:''}
 
-  <section class="section">
+  ${bt==='prev'?`<section class="section">
     <div class="sec-head"><h2>Achats prévus</h2><button class="link" data-act="new-prevu">+ Ajouter</button></div>
     <p class="small muted">Un écran, des pneus, un voyage… Socle met de côté un peu chaque mois.</p>
     <div class="list">${[...(S.prevus||[])].sort((a,b)=>a.mois.localeCompare(b.mois)).map(prevuRow).join('') || '<div class="empty">Rien de prévu pour l\'instant.</div>'}</div>
-  </section>
+  </section>`:''}
 
-  <section class="section">
+  ${bt==='fix'?`<section class="section">
     <div class="sec-head"><h2>Prélèvements</h2><button class="link" data-act="new-fixe">+ Ajouter</button></div>
     <p class="small muted">Ce qui part tout seul : assurance, salle de sport, forfait…</p>
     <div class="list">${fx.map(f=>fixeRow(f,K)).join('') || '<div class="empty">Aucun prélèvement pour l\'instant.</div>'}</div>
-  </section>
+  </section>`:''}
 
-  <section class="section">
+  ${bt==='dep'?`${donut(K)}<section class="section">
     <div class="sec-head"><h2>Dépenses</h2><button class="link" data-act="import-csv">${ico('upload')} Importer</button></div>
     <p class="small muted num">${fmt0(spentMonth(K))} dépensés ce mois, hors prélèvements.</p>
     <div class="list">${dep.slice(0,8).map(depRow).join('') || '<div class="empty">Touche + après chaque achat pour le noter.</div>'}</div>
     ${dep.length>8?`<button class="btn ghost sm" data-act="all-dep">Voir les ${dep.length} dépenses</button>`:''}
-  </section>`;
+  </section>`:''}`;
 }
 function fixeRow(f, k){
   const st = fixStatus(f,k), mo = (f.freq||'mois')==='mois';
@@ -2456,6 +2457,7 @@ document.addEventListener('click', async e => {
   if (d.prefTog){ prefs[d.prefTog] = !prefs[d.prefTog]; if (d.prefTog==='motion') reduced = prefs.motion || matchMedia('(prefers-reduced-motion: reduce)').matches; savePrefs(); buzz(); render(); return toast('Réglage enregistré'); }
   if (d.tab) return go(d.tab);
   if (d.outil){ outil = d.outil; buzz(); return render(true); }
+  if (d.bt){ budTab = d.bt; buzz(); render(); return; }
   if (d.month){ const n = shiftKey(viewK, +d.month); if (n<=curKey()){ viewK = n; sliceSel = null; buzz(); render(true); } return; }
   if (d.formule){ S.formule = d.formule; if (d.formule==='standard') S.prixFormule = 0; return commit('Formule ' + FORMULES[d.formule].nom); }
   if (d.mult){ S.auto.arrondis.mult = +d.mult; return commit(); }
