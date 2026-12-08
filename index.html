@@ -812,6 +812,18 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .list.imp{max-height:none!important;overflow:visible!important;touch-action:auto}
 #sheet:has(.imp) .btns{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:2;background:var(--surface);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 14px -8px var(--surface)}
 .hrail>.panel{flex:0 0 100%;min-width:0;scroll-snap-align:start;margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.dual .dcols{display:grid;grid-template-columns:1fr 1fr;margin-top:6px}
+.dual .dcol{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px;min-width:0}
+.dual .dcol+.dcol{border-left:1px solid var(--line)}
+.dual .dcol .label{margin-top:6px}
+.dual .dam{font-family:var(--f-body);font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.dual .dcol .small{margin-top:4px;line-height:1.45}
+.dual .dcol .small b{font-weight:600}
+.dres{margin-top:14px;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.dres b{font-family:var(--f-body);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.dres.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.dres.ko{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.discret :is(.dual .dam,.dual .small,.dres b){filter:blur(8px);transition:filter .25s}
 </style>
 
 <div id="scroll">
@@ -1371,31 +1383,30 @@ function vAccueil(){
   </section>`;
 }
 
-function fixCard(K){
+function monthDual(K){
+  const E = totalEnv(), sp = spentMonth(K), mp = monthProgress(K), reste = E - sp, r = E>0 ? sp/E : 0;
   const L = S.fixes.filter(f=>(f.freq||'mois')==='mois');
-  const T = L.reduce((t,f)=>t+f.montant,0), D = L.filter(f=>fixStatus(f,K).done).reduce((t,f)=>t+f.montant,0), reste = T-D;
-  const prov = Math.max(0, totalFixes()-L.reduce((t,f)=>t+fixeMensuel(f),0));
-  const mp = monthProgress(K), r = T>0 ? D/T : 0;
-  const cc = ccAcc(), margin = cc ? solde(cc) - reste - Math.max(0,totalEnv()-spentMonth(K)) : null;
+  const T = L.reduce((t,f)=>t+f.montant,0), D = L.filter(f=>fixStatus(f,K).done).reduce((t,f)=>t+f.montant,0), resteF = T-D;
   const nx = L.map(f=>({f, d:nextDue(f)})).sort((a,b)=>a.d.localeCompare(b.d))[0];
-  return `<section class="panel" aria-label="Prélèvements">
-    <div class="sec-head"><h2 style="text-transform:capitalize">${monthName(K,{month:'long'})}</h2><span class="pill num">${L.filter(f=>!fixStatus(f,K).done).length} à venir</span></div>
-    <div class="month">
-      ${gauge(r, mp.elapsed, 'prélevé')}
-      <div class="kv">
-        <div><span class="label">Reste à prélever</span><b class="num" data-n="${reste}" data-f="eur0" data-k="resteFix">${fmt0(reste)}</b></div>
-        <div class="small muted num">${fmt0(D)} déjà prélevés sur ${fmt0(T)}${prov>0?`<br>+ ${fmt0(prov)} /mois mis de côté (trimestre, année)`:''}${margin!==null?(margin>=0?`<br>Il te reste <b style="color:var(--ink)">${fmt0(margin)}</b> sur ton compte courant après tout`:`<br>Il manque <b style="color:var(--bad)">${fmt0(-margin)}</b> sur ton compte courant après tout`):''}</div>
+  const last = [...S.depenses].reverse().sort((a,b)=>b.date.localeCompare(a.date)).find(d=>d.envId && S.enveloppes.some(e=>e.id===d.envId && e.plafond>0));
+  const le = last && S.enveloppes.find(e=>e.id===last.envId), leLeft = le ? le.plafond - spent(le.id, K) : 0;
+  const cc = ccAcc(), margin = cc ? solde(cc) - resteF - Math.max(0, reste) : null;
+  return `<section class="panel dual" aria-label="Ce mois-ci">
+    <div class="sec-head"><h2 style="text-transform:capitalize">${monthName(K,{month:'long'})}</h2><span class="pill num">Jour ${mp.day} sur ${daysIn(K)}</span></div>
+    <div class="dcols">
+      <div class="dcol">${gauge(r, mp.elapsed)}
+        <span class="label">Reste à dépenser</span><b class="dam num ${reste<0?'neg':''}" data-n="${reste}" data-f="eur0" data-k="reste">${fmt0(reste)}</b>
+        <div class="small muted num">${fmt0(sp)} sur ${fmt0(E)}${le?`<br>Reste en ${esc(le.nom)} : <b class="${leLeft<0?'neg':''}" style="${leLeft<0?'':'color:var(--ink)'}">${fmt0(leLeft)}</b>`:''}</div>
+      </div>
+      <div class="dcol">${gauge(T>0?D/T:0, mp.elapsed, 'prélevé')}
+        <span class="label">Reste à prélever</span><b class="dam num" data-n="${resteF}" data-f="eur0" data-k="resteFix">${fmt0(resteF)}</b>
+        <div class="small muted num">${fmt0(D)} sur ${fmt0(T)}${nx?`<br>Prochain : <b style="color:var(--ink)">${esc(nx.f.nom)}</b>, ${dayMonth(nx.d)}`:''}</div>
       </div>
     </div>
-    ${nx?`<div class="next">${catIco(nx.f.cat)}<div class="grow"><div class="small muted">Prochain prélèvement · ${dayMonth(nx.d)}</div><div style="font-weight:500">${esc(nx.f.nom)}</div></div><span class="amt">−${fmtA(nx.f.montant)}</span></div>`:''}
+    ${margin!==null?`<div class="dres ${margin>=0?'ok':'ko'}"><span>${margin>=0?'Il te reste après tout':'Il manque après tout'}</span><b class="num">${fmt0(Math.abs(margin))}</b></div>`:''}
   </section>`;
 }
-function monthRail(K){
-  const hasFix = S.fixes.some(f=>(f.freq||'mois')==='mois');
-  if (!hasFix) return monthCard(K);
-  const i = Math.min(railIdx.mrail, 1);
-  return `<div class="hrail" id="mrail">${monthCard(K)}${fixCard(K)}</div><div class="hdots" aria-hidden="true"><i class="${i===0?'on':''}"></i><i class="${i===1?'on':''}"></i></div>`;
-}
+function monthRail(K){ return monthDual(K); }
 
 function monthCard(K){
   const E = totalEnv(), s = spentMonth(K), mp = monthProgress(K), reste = E - s;
