@@ -1398,7 +1398,7 @@ function monthDual(K){
         <span class="label">Reste à dépenser</span><b class="dam num ${reste<0?'neg':''}" data-n="${reste}" data-f="eur0" data-k="reste">${fmt0(reste)}</b>
         <div class="small muted num">${fmt0(sp)} sur ${fmt0(E)}${le?`<br>Reste en ${esc(le.nom)} : <b class="${leLeft<0?'neg':''}" style="${leLeft<0?'':'color:var(--ink)'}">${fmt0(leLeft)}</b>`:''}</div>
       </div>
-      <div class="dcol">${gauge(T>0?D/T:0, mp.elapsed, 'prélevé')}
+      <div class="dcol">${gauge(T>0?D/T:0, mp.elapsed, 'prélevé', true)}
         <span class="label">Reste à prélever</span><b class="dam num" data-n="${resteF}" data-f="eur0" data-k="resteFix">${fmt0(resteF)}</b>
         <div class="small muted num">${fmt0(D)} sur ${fmt0(T)}${nx?`<br>Prochain : <b style="color:var(--ink)">${esc(nx.f.nom)}</b>, ${dayMonth(nx.d)}`:''}</div>
       </div>
@@ -1424,8 +1424,8 @@ function monthCard(K){
     ${nx?`<div class="next">${catIco(nx.f.cat)}<div class="grow"><div class="small muted">Prochain prélèvement · ${dayMonth(nx.d)}</div><div style="font-weight:500">${esc(nx.f.nom)}</div></div><span class="amt">−${fmtA(nx.f.montant)}</span></div>`:''}
   </section>`;
 }
-function gauge(r, elapsed, lab){ lab = lab||'utilisé';
-  const R = 44, C = 2*Math.PI*R, len = C*.75, col = r>1?'--bad':(elapsed<1 && r>elapsed+0.2)?'--warn':'--accent';
+function gauge(r, elapsed, lab, fixe){ lab = lab||'utilisé';
+  const R = 44, C = 2*Math.PI*R, len = C*.75, col = fixe ? '--good' : r>1 ? '--bad' : (elapsed<1 && r>elapsed+0.03) ? '--warn' : '--good';
   const ang = (135 + 270*Math.min(1,elapsed))*Math.PI/180, mx = 54+R*Math.cos(ang), my = 54+R*Math.sin(ang);
   return `<svg class="gauge" viewBox="0 0 108 108" role="img" aria-label="${Math.round(r*100)} % des enveloppes utilisé">
     <circle cx="54" cy="54" r="${R}" transform="rotate(135 54 54)" style="fill:none;stroke:var(--surface-3);stroke-width:9;stroke-linecap:round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}"/>
