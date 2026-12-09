@@ -1170,14 +1170,14 @@ function envStatus(e, k=curKey()){
 }
 function nextDue(f){
   const K = curKey(), d = new Date().getDate();
-  return f.jour >= d ? inMonth(K, f.jour) : inMonth(shiftKey(K,1), f.jour);
+  return Math.min(f.jour, daysIn(K)) > d ? inMonth(K, f.jour) : inMonth(shiftKey(K,1), f.jour);
 }
 function fixStatus(f, k){
   if ((f.freq||'mois')!=='mois') return {etat:'info', txt:'Provision', done:false};
   const K = curKey();
   if (k<K) return {etat:'', txt:'Prélevé', done:true};
   const d = new Date().getDate(), j = Math.min(f.jour, daysIn(k));
-  if (j < d) return {etat:'', txt:'Prélevé', done:true};
+  if (j <= d) return {etat:'', txt:'Prélevé', done:true};
   if (j === d) return {etat:'warn', txt:"Aujourd'hui", done:false};
   return {etat:j-d<=3?'warn':'', txt:`Dans ${j-d} j`, done:false};
 }
