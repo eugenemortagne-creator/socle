@@ -825,6 +825,7 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .dres.ko{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
 .discret :is(.dual .dam,.dual .small,.dres b){filter:blur(8px);transition:filter .25s}
 .bud-seg{margin:14px 0 4px}.bud-seg button{font-size:12.5px;padding:9px 2px}
+#qvir .field+.field{margin-top:16px}
 </style>
 
 <div id="scroll">
@@ -2206,12 +2207,16 @@ function quickSheet(mode, preset={}){
   const envChips = `<div class="chips" ${nMain<=4?`style="grid-template-columns:repeat(${nMain},minmax(0,1fr))"`:''}>${main.map(chip).join('')}<button type="button" data-v="" aria-pressed="${sel===''}">${catIco('autre')}<span>Pas prévue</span><small>hors budget</small></button></div>
     <details class="more" ${openMore?'open':''}><summary><span>Autres enveloppes</span><span class="muted small">${rest.length}</span>${ico('down','chev')}</summary>
     <div class="chips">${rest.map(chip).join('')}<button type="button" data-qnew="1" class="newchip"><span class="ico" style="--kc:var(--accent)">${ico('plus')}</span><span>Nouvelle</span></button></div></details>`;
+  const accChip = (c,sel) => `<button type="button" data-v="${c.id}" aria-pressed="${sel}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmt0(solde(c))}</small></button>`;
+  const vFrom = qDefAcc(), vTo = (S.comptes.find(c=>c.id!==vFrom)||{}).id;
   openSheet('', `
-    <div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Ajout</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button></div>
+    <div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Ajout</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button><button type="button" data-q="vir" aria-pressed="${mode==='vir'}">Virement</button></div>
     <input id="q_m" type="hidden" value="">
     <div class="amount" id="qamt" aria-live="polite"><div class="v zero" id="qv">0<span class="cur">€</span></div><div class="hint" id="qhint"></div></div>
     <div class="keys" id="qkeys">${['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button type="button" data-key="${k}" aria-label="${k==='del'?'Effacer':k}">${k==='del'?ico('back'):k}</button>`).join('')}</div>
     <div id="qdep" class="field" ${mode==='dep'?'':'hidden'}><span class="lbl">Enveloppe</span><div id="q_env">${envChips}</div></div>
+    <div id="qvir" hidden><div class="field"><span class="lbl">Depuis quel compte ?</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>accChip(c,c.id===vFrom)).join('')}</div></div>
+    <div class="field"><span class="lbl">Vers quel compte ?</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>accChip(c,c.id===vTo)).join('')}</div></div></div>
     <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmt0(solde(c))}</small></button>`).join('')}</div></div>
     <div id="qep" class="field" ${mode==='dep'?'hidden':''}><span class="lbl" id="qobjl">Dans quel coffre ?</span><div class="chips" id="q_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>
     <div class="field"><span class="lbl">Quand ?</span><div class="seg" id="q_when"><button type="button" data-v="0" aria-pressed="true">Aujourd'hui</button><button type="button" data-v="1" aria-pressed="false">Hier</button><button type="button" data-v="x" aria-pressed="false">Autre jour</button></div>
@@ -2229,6 +2234,16 @@ function quickSheet(mode, preset={}){
       closeSheet(); buzz(12); const e = S.enveloppes.find(x=>x.id===envId);
       if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmt0(st.reste)}` : `${e.nom} dépassé de ${fmt0(-st.reste)}`); flashEnv(envId); }
       else commit('Dépense ajoutée');
+      });
+    } else if (q==='vir'){
+      const fa = S.comptes.find(c=>c.id===pressed('q_from')), ta = S.comptes.find(c=>c.id===pressed('q_to'));
+      if (S.comptes.length<2) return err('Ajoute un deuxième compte dans l\'onglet Revolut pour faire un virement.');
+      if (!fa || !ta || fa.id===ta.id) return err('Choisis deux comptes différents.');
+      const date = qDate(), note = val('q_n').trim();
+      return guard(0, fa.type==='courant'?0:a, () => {
+        S.mouvements.push({id:uid(), date, montant:-a, compteId:fa.id, objId:null, note: note || ('Virement vers ' + (ta.nom||'compte'))});
+        S.mouvements.push({id:uid(), date, montant:a, compteId:ta.id, objId:null, note: note || ('Virement depuis ' + (fa.nom||'compte'))});
+        closeSheet(); buzz(15); commit('Virement effectué');
       });
     } else {
       if (!S.comptes.length) return err("Ajoute d'abord un compte dans l'onglet Revolut.");
@@ -2269,9 +2284,10 @@ function qSync(){
   const q = document.querySelector('#qmode [aria-pressed=true]')?.dataset.q; if (!q) return;
   const acc = document.getElementById('qacc'), dep = q==='dep';
   const id = pressed('q_acc') || qDefAcc(), isCc = (S.comptes.find(c=>c.id===id)||{}).type==='courant';
+  const vir = q==='vir'; document.getElementById('qvir').hidden = !vir;
   document.getElementById('qdep').hidden = !dep;
-  if (acc){ acc.hidden = dep || S.comptes.length<2; const l = document.getElementById('qaccl'); if (l) l.textContent = q==='ret' ? 'Depuis quel compte ?' : 'Sur quel compte ?'; }
-  document.getElementById('qep').hidden = dep || isCc;
+  if (acc){ acc.hidden = dep || vir || S.comptes.length<2; const l = document.getElementById('qaccl'); if (l) l.textContent = q==='ret' ? 'Depuis quel compte ?' : 'Sur quel compte ?'; }
+  document.getElementById('qep').hidden = dep || vir || isCc;
 }
 function qDate(){ const w = pressed('q_when'); return w==='x' ? (val('q_d')||today()) : addDays(today(), -(+w||0)); }
 function qHint(){
@@ -2283,6 +2299,9 @@ function qHint(){
     const e = S.enveloppes.find(x=>x.id===pressed('q_env'));
     if (e && e.plafond>0){ const r = e.plafond - spent(e.id, curKey()) - a; h.innerHTML = r>=0 ? `Il restera <b>${fmt(r)}</b> dans ${esc(e.nom)}` : `<span style="color:var(--bad)">Dépasse ${esc(e.nom)} de ${fmt(-r)}</span>`; }
     else h.textContent = '';
+  } else if (q==='vir'){
+    const fa = S.comptes.find(c=>c.id===pressed('q_from')), ta = S.comptes.find(c=>c.id===pressed('q_to'));
+    h.innerHTML = (a>0 && fa && ta && fa.id!==ta.id) ? `${esc(fa.nom||'Compte')} : <b>${fmt(solde(fa)-a)}</b> · ${esc(ta.nom||'Compte')} : <b>${fmt(solde(ta)+a)}</b>` : '';
   } else if (((S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()))||{}).type)==='courant'){
     const c = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()));
     h.innerHTML = a>0 ? `${esc(c.nom||'Compte courant')} passera à <b>${fmt(solde(c) + (q==='ret'?-a:a))}</b>` : '';
