@@ -2207,11 +2207,12 @@ function quickSheet(mode, preset={}){
     <details class="more" ${openMore?'open':''}><summary><span>Autres enveloppes</span><span class="muted small">${rest.length}</span>${ico('down','chev')}</summary>
     <div class="chips">${rest.map(chip).join('')}<button type="button" data-qnew="1" class="newchip"><span class="ico" style="--kc:var(--accent)">${ico('plus')}</span><span>Nouvelle</span></button></div></details>`;
   openSheet('', `
-    <div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Épargne</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button></div>
+    <div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Ajout</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button></div>
     <input id="q_m" type="hidden" value="">
     <div class="amount" id="qamt" aria-live="polite"><div class="v zero" id="qv">0<span class="cur">€</span></div><div class="hint" id="qhint"></div></div>
     <div class="keys" id="qkeys">${['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button type="button" data-key="${k}" aria-label="${k==='del'?'Effacer':k}">${k==='del'?ico('back'):k}</button>`).join('')}</div>
     <div id="qdep" class="field" ${mode==='dep'?'':'hidden'}><span class="lbl">Enveloppe</span><div id="q_env">${envChips}</div></div>
+    <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmt0(solde(c))}</small></button>`).join('')}</div></div>
     <div id="qep" class="field" ${mode==='dep'?'hidden':''}><span class="lbl" id="qobjl">Dans quel coffre ?</span><div class="chips" id="q_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>
     <div class="field"><span class="lbl">Quand ?</span><div class="seg" id="q_when"><button type="button" data-v="0" aria-pressed="true">Aujourd'hui</button><button type="button" data-v="1" aria-pressed="false">Hier</button><button type="button" data-v="x" aria-pressed="false">Autre jour</button></div>
       <input id="q_d" type="date" value="${today()}" aria-label="Date" hidden></div>
@@ -2231,15 +2232,14 @@ function quickSheet(mode, preset={}){
       });
     } else {
       if (!S.comptes.length) return err("Ajoute d'abord un compte dans l'onglet Revolut.");
-      const date = qDate(), objId = pressed('q_obj')||null, note = val('q_n').trim();
-      return guard(0, q==='ret'?a:0, () => {
+      const date = qDate(), note = val('q_n').trim(), accId = pressed('q_acc') || qDefAcc(), isCc = (S.comptes.find(c=>c.id===accId)||{}).type==='courant', objId = isCc ? null : (pressed('q_obj')||null);
+      return guard(0, (q==='ret' && !isCc)?a:0, () => {
       const before = new Set(S.objectifs.filter(o=>epargneObj(o)>=o.cible).map(o=>o.id));
-      const acc = (revolutEp()[0] || S.comptes[0]).id;
-      S.mouvements.push({id:uid(), date, montant:q==='ret'?-a:a, compteId:acc, objId, note});
+      S.mouvements.push({id:uid(), date, montant:q==='ret'?-a:a, compteId:accId, objId, note});
       const won = S.objectifs.find(o=>!before.has(o.id) && epargneObj(o)>=o.cible);
       closeSheet(); buzz(15);
       if (won){ commit(`Coffre « ${won.nom} » atteint !`); setTimeout(()=>confetti(170), 250); }
-      else { commit(q==='ret'?'Retrait ajouté':'Versement ajouté'); if (q==='ep') setTimeout(()=>confetti(45), 250); }
+      else { commit(q==='ret'?'Retrait ajouté':(isCc?'Argent ajouté':'Versement ajouté')); if (q==='ep' && !isCc) setTimeout(()=>confetti(45), 250); }
       });
     }
   }, null, 'Ajouter');
@@ -2264,16 +2264,28 @@ function qShow(bump){
   if (bump){ v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
   qHint();
 }
+function qDefAcc(){ const c = revolutEp()[0] || S.comptes[0]; return c ? c.id : ''; }
+function qSync(){
+  const q = document.querySelector('#qmode [aria-pressed=true]')?.dataset.q; if (!q) return;
+  const acc = document.getElementById('qacc'), dep = q==='dep';
+  const id = pressed('q_acc') || qDefAcc(), isCc = (S.comptes.find(c=>c.id===id)||{}).type==='courant';
+  document.getElementById('qdep').hidden = !dep;
+  if (acc){ acc.hidden = dep || S.comptes.length<2; const l = document.getElementById('qaccl'); if (l) l.textContent = q==='ret' ? 'Depuis quel compte ?' : 'Sur quel compte ?'; }
+  document.getElementById('qep').hidden = dep || isCc;
+}
 function qDate(){ const w = pressed('q_when'); return w==='x' ? (val('q_d')||today()) : addDays(today(), -(+w||0)); }
 function qHint(){
   const h = document.getElementById('qhint'); if (!h) return;
   const a = num(qAmt.replace(',','.')), q = document.querySelector('#qmode [aria-pressed=true]')?.dataset.q;
   const dIn = document.getElementById('q_d'); if (dIn) dIn.hidden = pressed('q_when')!=='x';
-  const ol = document.getElementById('qobjl'); if (ol) ol.textContent = q==='ret' ? 'Depuis quel coffre ?' : 'Dans quel coffre ?';
+  qSync(); const ol = document.getElementById('qobjl'); if (ol) ol.textContent = q==='ret' ? 'Depuis quel coffre ?' : 'Dans quel coffre ?';
   if (q==='dep'){
     const e = S.enveloppes.find(x=>x.id===pressed('q_env'));
     if (e && e.plafond>0){ const r = e.plafond - spent(e.id, curKey()) - a; h.innerHTML = r>=0 ? `Il restera <b>${fmt(r)}</b> dans ${esc(e.nom)}` : `<span style="color:var(--bad)">Dépasse ${esc(e.nom)} de ${fmt(-r)}</span>`; }
     else h.textContent = '';
+  } else if (((S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()))||{}).type)==='courant'){
+    const c = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()));
+    h.innerHTML = a>0 ? `${esc(c.nom||'Compte courant')} passera à <b>${fmt(solde(c) + (q==='ret'?-a:a))}</b>` : '';
   } else {
     const o = S.objectifs.find(x=>x.id===pressed('q_obj')), after = o ? epargneObj(o) + (q==='ret'?-a:a) : 0;
     h.innerHTML = o ? `${esc(o.nom)} passera à <b>${fmt0(after)}</b> (${Math.max(0,Math.min(100,Math.round(after/o.cible*100)))} %)` : '';
@@ -2443,7 +2455,7 @@ document.addEventListener('click', async e => {
   if (d.del!==undefined){ if (t.classList.contains('armed')) return onDel && onDel(); t.classList.add('armed'); t.textContent = 'Confirmer la suppression'; return; }
   if (d.key) return qKey(d.key);
   if (d.imp!==undefined){ const r = importRows[+d.imp]; r.on = !r.on; t.setAttribute('aria-pressed', r.on); t.closest('.imp-row').classList.toggle('off', !r.on); const n = importRows.filter(x=>x.on).length; const sb = document.querySelector('#sf button[type=submit]'); if (sb) sb.textContent = `Importer ${n} dépense${n>1?'s':''}`; return; }
-  if (d.q){ t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); document.getElementById('qdep').hidden = d.q!=='dep'; document.getElementById('qep').hidden = d.q==='dep'; buzz(); qHint(); return; }
+  if (d.q){ t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qSync(); qHint(); return; }
   if (d.v!==undefined && t.parentElement.matches('.seg,.chips,.swatches')){ const grp = t.closest('#q_env') || t.parentElement; grp.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qHint(); return; }
   if (d.quickEnv) return swap(()=>quickSheet('dep',{envId:d.quickEnv}));
   if (d.qnew){ const keep = qAmt; return swap(()=>envSheet(null, id=>quickSheet('dep',{envId:id, amt:keep}))); }
