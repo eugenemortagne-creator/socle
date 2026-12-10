@@ -826,6 +826,20 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .discret :is(.dual .dam,.dual .small,.dres b){filter:blur(8px);transition:filter .25s}
 .bud-seg{margin:14px 0 4px}.bud-seg button{font-size:12.5px;padding:9px 2px}
 #qvir .field+.field{margin-top:16px}
+.g-top{display:flex;gap:12px;align-items:center}
+.g-top>div{display:flex;flex-direction:column;gap:2px;min-width:0}.g-top b{font-size:16px;font-weight:600}
+.g-ico{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.g-ico svg{width:22px;height:22px}
+.g-card{margin-top:14px;padding:16px;border-radius:18px;background:var(--surface-2);text-align:center}
+.g-big{display:block;font-family:var(--f-body);font-size:38px;font-weight:700;letter-spacing:-.03em;color:var(--bad);line-height:1.15;margin:2px 0 12px}
+.g-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.g-bar i{display:block;height:100%;border-radius:4px;background:var(--bad)}
+.g-leg{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.g-leg span{display:flex;flex-direction:column;gap:1px;align-items:flex-start}.g-leg span:last-child{align-items:flex-end}.g-leg b{font-size:15px;font-weight:600;color:var(--ink)}
+.g-ok{margin-top:14px;align-items:center;cursor:pointer}
+.g-ok input{appearance:none;-webkit-appearance:none;width:26px!important;height:26px!important;border-radius:9px;border:2px solid var(--muted);background:transparent;display:grid;place-items:center;margin:0;transition:background .15s,border-color .15s}
+.g-ok input:checked{background:var(--accent);border-color:var(--accent)}
+.g-ok input:checked::after{content:'';width:6px;height:12px;border:solid var(--on-accent,#fff);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.g-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;padding:8px}
 </style>
 
 <div id="scroll">
@@ -1258,11 +1272,17 @@ function guard(dep, ret, doit){
   swap(()=>guardSheet(apres, ret>0, doit));
 }
 function guardSheet(apres, isRet, doit){
-  const m = S.minimum.montant, nom = S.minimum.nom || 'mon projet';
+  const m = S.minimum.montant, nom = S.minimum.nom || 'mon projet', r = Math.max(0, Math.min(1, apres/m));
   openSheet('Attention à ton épargne', `
-    <div class="alert-box">${ico('alert')}<div><b>${isRet?'Ce retrait':'Cette dépense sort de ton budget'}</b><p class="small">Ton épargne du mois passerait à <b>${fmt0(apres)}</b>, sous ton minimum de <b>${fmt0(m)}</b> pour « ${esc(nom)} ». Il manquerait <b>${fmt0(m-apres)}</b>.</p></div></div>
-    <label class="confirm"><input type="checkbox" id="g_ok"><span>Je sais que je passe sous mon épargne minimum et je valide quand même.</span></label>
-    <button type="button" class="btn ghost sm" data-min-edit="1">Changer mon minimum</button>`,
+    <div class="g-top"><span class="g-ico">${ico('alert')}</span><div><b>${isRet?'Ce retrait entame ton épargne':'Cette dépense sort de ton budget'}</b><span class="small muted">Tu passerais sous ton minimum pour « ${esc(nom)} »</span></div></div>
+    <div class="g-card">
+      <span class="label">Il manquerait</span>
+      <b class="g-big num">${fmt0(m-apres)}</b>
+      <div class="g-bar"><i style="width:${Math.round(r*100)}%"></i></div>
+      <div class="g-leg"><span>Épargne du mois<b class="num">${fmt0(apres)}</b></span><span>Minimum<b class="num">${fmt0(m)}</b></span></div>
+    </div>
+    <label class="confirm g-ok"><input type="checkbox" id="g_ok"><span>Je valide quand même</span></label>
+    <button type="button" class="g-link" data-min-edit="1">Changer mon minimum</button>`,
   () => { if (!document.getElementById('g_ok').checked) return err('Coche la case pour valider.'); closeSheet(); doit(); }, null, 'Valider quand même');
 }
 function minimumSheet(){
