@@ -840,6 +840,8 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .g-ok input:checked{background:var(--accent);border-color:var(--accent)}
 .g-ok input:checked::after{content:'';width:6px;height:12px;border:solid var(--on-accent,#fff);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .g-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;padding:8px}
+.dual .dtot{margin-top:12px;text-align:center;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--muted);opacity:.85}
+.discret .dual .dtot{filter:blur(6px)}
 </style>
 
 <div id="scroll">
@@ -1425,6 +1427,7 @@ function monthDual(K){
         <div class="small muted num">${fmt0(D)} sur ${fmt0(T)}${nx?`<br>Prochain : <b style="color:var(--ink)">${esc(nx.f.nom)}</b>, ${dayMonth(nx.d)}`:''}</div>
       </div>
     </div>
+    <div class="dtot num" aria-label="Total à garder sur le compte courant">= ${fmt0(Math.max(0,reste)+resteF)}</div>
     ${margin!==null?`<div class="dres ${margin>=0?'ok':'ko'}"><span>${margin>=0?'Il te reste après tout':'Il manque après tout'}</span><b class="num">${fmt0(Math.abs(margin))}</b></div>`:''}
   </section>`;
 }
