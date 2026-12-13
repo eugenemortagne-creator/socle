@@ -941,6 +941,7 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .rv-acct .ico{background:color-mix(in srgb,var(--cc) 16%,transparent)!important;color:var(--cc)!important}.rv-acct .rv-chip{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--cc)}
 .rv-add::before{display:none}
 .panel.rp{position:relative}
+.rp-int{font-size:13.5px;font-weight:600;color:var(--good);margin-top:2px}
 </style>
 
 <div id="scroll">
@@ -1764,12 +1765,13 @@ function repartition(bal, n){
   const ids = new Set(idsEp()), pal = S.objectifs.map(o=>`var(${COLORS[o.couleur%COLORS.length]})`);
   const parts = S.objectifs.map((o,i)=>({nom:o.nom, v:S.mouvements.filter(m=>m.objId===o.id && ids.has(m.compteId)).reduce((t,m)=>t+m.montant,0), c:pal[i]})).filter(x=>x.v>0.004);
   const inC = parts.reduce((t,x)=>t+x.v,0), libre = bal - inC;
+  const ik = curKey(), intMois = S.mouvements.filter(m=>m.int && monthKey(m.date)===ik).reduce((t,m)=>t+m.montant,0), perDay = grossYear(Math.max(0,bal))/365;
   const tot = Math.max(bal, inC, 0.01);
   const seg = parts.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${x.c}"></i>`).join('') + (libre>0 ? `<i style="width:${(libre/tot*100).toFixed(2)}%;background:color-mix(in srgb,var(--accent) 38%,var(--surface-3))"></i>` : '');
   const sub = parts.map(x=>`<div class="rp-sub"><span class="rp-dot" style="background:${x.c}"></span><span class="grow">${esc(x.nom)}</span><b class="num">${fmt0(x.v)}</b></div>`).join('');
-  return `<section class="section"><div class="sec-head"><h2>Mon épargne</h2><span class="pill num">+${fmt(n/12)} /mois</span></div>
+  return `<section class="section"><div class="sec-head"><h2>Mon épargne</h2><span class="pill num">+${fmt(perDay)} /jour</span></div>
     <div class="panel rp">
-      <div class="rp-hero"><span class="label">Total sur mon compte épargne</span><b class="num rp-big">${fmt0(bal)}</b></div>
+      <div class="rp-hero"><span class="label">Total sur mon compte épargne</span><b class="num rp-big">${fmt0(bal)}</b>${intMois>0?`<span class="rp-int num">+${fmt(intMois)} d'intérêts ce mois-ci</span>`:''}</div>
       <div class="rp-bar">${seg}</div>
       <div class="rp-split">
         ${parts.length?`<div class="rp-box" style="--cc:var(--muted)"><span class="rp-k"><span class="rp-dot" style="background:var(--muted)"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b></div>`:''}
@@ -2648,8 +2650,9 @@ function compteSheet(c){
   });
 }
 function historySheet(){
-  const groups = {}; [...S.mouvements].reverse().sort((a,b)=>b.date.localeCompare(a.date)).forEach(m=>{ (groups[monthKey(m.date)] ||= []).push(m); });
-  openSheet('Historique', Object.keys(groups).map(k=>`<div class="sec-head"><span class="label">${monthName(k)}</span><span class="amt num small">${netMonth(k)>=0?'+':''}${fmt0(netMonth(k))}</span></div><div class="list inset">${groups[k].map(movRow).join('')}</div>`).join('') || '<div class="empty">Aucun mouvement.</div>', null, null);
+  const groups = {}, ints = {}; S.mouvements.filter(m=>m.int).forEach(m=>{ const k = monthKey(m.date); ints[k] = (ints[k]||0)+m.montant; (groups[k] ||= []); });
+  [...S.mouvements].filter(m=>!m.int).reverse().sort((a,b)=>b.date.localeCompare(a.date)).forEach(m=>{ (groups[monthKey(m.date)] ||= []).push(m); });
+  openSheet('Historique', Object.keys(groups).sort().reverse().map(k=>`<div class="sec-head"><span class="label">${monthName(k)}</span><span class="amt num small">${netMonth(k)>=0?'+':''}${fmt0(netMonth(k))}</span></div><div class="list inset">${ints[k]>0?`<div class="row"><span class="ico" style="--kc:var(--good)">${ico('up')}</span><span class="grow"><span class="t">Intérêts</span><span class="s">Chaque jour</span></span><span class="amt pos">+${fmt(ints[k])}</span></div>`:''}${groups[k].map(movRow).join('')}</div>`).join('') || '<div class="empty">Aucun mouvement.</div>', null, null);
 }
 function allDepSheet(){
   const deps = S.depenses.filter(d=>monthKey(d.date)===viewK).reverse().sort((a,b)=>b.date.localeCompare(a.date));
@@ -2777,6 +2780,22 @@ let toastT;
 function toast(t, undo){ const el = document.getElementById('toast'); el.innerHTML = ico('check') + '<span></span>' + (undo?'<button type="button" class="undo">Annuler</button>':''); el.children[1].textContent = t; el.classList.toggle('has-undo', !!undo); if (undo) el.querySelector('.undo').onclick = () => { el.classList.remove('show','has-undo'); undo(); }; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show','has-undo'), undo?4500:2400); }
 
 /* ---------- Automatisations ---------- */
+const balAt = (c, d) => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id && m.date<=d).reduce((t,m)=>t+m.montant,0);
+function interestRun(){
+  if (S.example) return 0;
+  const T = today(), y = addDays(T,-1); let n = 0;
+  if (!S.intLast){ S.intLast = addDays(T,-2); n++; }
+  const accs = S.comptes.filter(c=>c.type==='revolut'); if (!accs.length) return n;
+  if (S.intLast < addDays(T,-400)) S.intLast = addDays(T,-400);
+  let g = 0;
+  while (S.intLast < y && g++ < 400){
+    const d = addDays(S.intLast,1); S.intLast = d; n++;
+    const promo = !!(S.promo && S.promo.actif && S.promo.debut && d>=S.promo.debut && d<addDays(S.promo.debut,PROMO.jours));
+    accs.forEach(c=>{ const amt = Math.round(grossYear(Math.max(0,balAt(c,d)), S.formule, promo)/365*100)/100;
+      if (amt>0) S.mouvements.push({id:uid(), date:d, montant:amt, compteId:c.id, objId:null, note:'Intérêts', int:true, auto:true}); });
+  }
+  return n;
+}
 function autoRun(){
   let changed = 0; const T = today(), K = curKey(), day = new Date().getDate();
   S.fixLog = S.fixLog || {};
@@ -2806,6 +2825,7 @@ function autoRun(){
       changed++;
     }
   }
+  changed += interestRun();
   if (changed && !S.example) persist();
   return changed;
 }
