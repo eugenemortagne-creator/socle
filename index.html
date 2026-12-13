@@ -848,6 +848,29 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .rp-tot{margin-top:6px;padding-top:10px;border-top:1px solid var(--line);text-align:right;font-size:13px;color:var(--muted)}
 .discret .rp-row b,.discret .rp-tot{filter:blur(6px)}
 .panel.rp{display:block}.rp .rp-row .grow{flex:1;min-width:0}.rp .rp-row{padding:6px 0}.rp .rp-row b{margin-left:auto}
+.rv-plan{display:flex;flex-direction:column;gap:14px}
+.rv-plan-top{display:flex;justify-content:space-between;align-items:flex-end}
+.rv-plan-name{display:block;font-family:var(--f-display);font-size:28px;font-weight:500;line-height:1.1}
+.rv-rate{text-align:right}.rv-rate b{display:block;font-family:var(--f-body);font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--accent)}.rv-rate span{font-size:12px;color:var(--muted)}
+.rv-tiers{display:flex;gap:8px}.rv-tier{flex:1;background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted)}.rv-tier b{font-size:17px;font-weight:600;color:var(--ink)}
+.rv-promo{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--line)}.rv-promo .grow{flex:1;display:flex;flex-direction:column;min-width:0}
+.rv-badge{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700;flex:none}
+.rv-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rv-tile{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:3px;border:1.5px solid transparent;transition:border-color .2s}
+.rv-tile.on{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.rv-tile-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.rv-tile b{font-size:15px;font-weight:600}
+.rv-cfg{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.rv-cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rv-cfg-row .field{margin:0}
+.rv-note{margin:10px 4px 0}
+.rv-accts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rv-acct{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-align:left;display:flex;flex-direction:column;gap:3px;color:var(--ink);font:inherit;min-width:0}
+.rv-acct-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rv-chip{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--surface-2);color:var(--muted);border-radius:8px;padding:4px 8px}
+.rv-acct-name{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-acct-bal{font-family:var(--f-body);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.rv-add{align-items:center;justify-content:center;gap:6px;background:transparent;box-shadow:none;border:1.5px dashed var(--line);color:var(--accent);font-weight:600;font-size:14px;min-height:112px}
+.rv-plus{font-size:26px;line-height:1}
+.discret .rv-acct-bal{filter:blur(8px)}
 </style>
 
 <div id="scroll">
@@ -1672,32 +1695,41 @@ function repartition(bal, n){
 }
 function vRevolut(){
   const bal = soldeRevolut(), pi = promoInfo(), n = netYear(bal), au = autoMensuel();
+  const F = FORMULES[S.formule], pal = F.paliers, pc = t => t.toLocaleString('fr-FR')+' %';
+  const prog = S.auto.programme, arr = S.auto.arrondis;
+  const tiers = pal.length===1
+    ? `<div class="rv-tier"><span>Quel que soit le montant</span><b class="num">${pc(pal[0][1])}</b></div>`
+    : `<div class="rv-tier"><span>Jusqu'à ${fmt0(pal[0][0])}</span><b class="num">${pc(pal[0][1])}</b></div><div class="rv-tier"><span>Au-delà</span><b class="num">${pc(pal[1][1])}</b></div>`;
+  const typeLbl = {revolut:'Épargne', courant:'Courant', reglemente:'Livret', autre:'Placement'};
   return `
   ${repartition(bal, n)}
 
   <section class="section"><h2>Ma formule</h2>
-    <div class="panel">
+    <div class="panel rv-plan">
+      <div class="rv-plan-top"><div><span class="label">Formule</span><b class="rv-plan-name">${F.nom}</b></div><div class="rv-rate"><b class="num">${pc(pal[0][1])}</b><span>par an</span></div></div>
+      <div class="rv-tiers">${tiers}</div>
       <div class="seg" role="group" aria-label="Formule Revolut">${Object.entries(FORMULES).map(([k,v])=>`<button data-formule="${k}" aria-pressed="${k===S.formule}">${v.nom}</button>`).join('')}</div>
-      <p>${rateSentence()}</p>
-      <div class="switch" style="padding-top:12px;border-top:1px solid var(--line)"><div class="grow"><b>Offre de bienvenue à 5,25 %</b><p class="small muted">${S.promo.actif ? (pi.actif ? `Encore <b style="color:var(--ink)">${pi.reste} jours</b> (jusqu'au ${longDate(pi.fin)})` : 'Terminée') : 'Pendant 4 mois pour les nouveaux clients'}</p></div><button class="tog" role="switch" aria-checked="${!!S.promo.actif}" data-toggle="promo" aria-label="Offre de bienvenue"></button></div>
+      <div class="rv-promo"><span class="rv-badge">5,25 %</span><div class="grow"><b>Offre de bienvenue</b><span class="small muted">${S.promo.actif ? (pi.actif ? `Encore ${pi.reste} jours (jusqu'au ${longDate(pi.fin)})` : 'Terminée') : '4 mois pour les nouveaux clients'}</span></div><button class="tog" role="switch" aria-checked="${!!S.promo.actif}" data-toggle="promo" aria-label="Offre de bienvenue"></button></div>
       ${S.promo.actif?`<div class="field"><label for="promoDebut">Activée le</label><input id="promoDebut" type="date" value="${S.promo.debut}"></div>`:''}
     </div>
   </section>
 
-
   <section class="section"><h2>Épargne automatique</h2>
-    <div class="list">
-      <div class="row" style="cursor:default"><span class="ico" style="--kc:var(--accent)">${ico('repeat')}</span><span class="grow"><span class="t">Virement programmé</span><span class="s">${S.auto.programme.actif ? fmt0(S.auto.programme.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[S.auto.programme.frequence]) : 'Désactivé'}</span></span><button class="tog" role="switch" aria-checked="${S.auto.programme.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div>
-      ${S.auto.programme.actif?`<div class="row" style="cursor:default;gap:10px"><input id="progM" inputmode="decimal" value="${S.auto.programme.montant}" aria-label="Montant" style="flex:1"><select id="progF" aria-label="Fréquence" style="flex:1">${[['jour','par jour'],['semaine','par semaine'],['mois','par mois']].map(([k,l])=>`<option value="${k}" ${S.auto.programme.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div class="row" style="cursor:default;gap:10px;flex-wrap:wrap"><label class="field" style="flex:1 1 140px"><span class="lbl">Prochain virement</span><input id="progNext" type="date" value="${S.auto.programme.next||today()}"></label><label class="field" style="flex:1 1 140px"><span class="lbl">Vers le coffre</span><select id="progObj">${opt(S.objectifs,S.auto.programme.objId,'Aucun')}</select></label></div>`:''}
-      <div class="row" style="cursor:default"><span class="ico" style="--kc:var(--accent)">${ico('round')}</span><span class="grow"><span class="t">Arrondis des dépenses</span><span class="s">${S.auto.arrondis.actif ? 'Petite monnaie × '+S.auto.arrondis.mult+' vers l\'épargne' : 'Petite monnaie vers l\'épargne'}</span></span><button class="tog" role="switch" aria-checked="${S.auto.arrondis.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div>
-      ${S.auto.arrondis.actif?`<div class="row" style="cursor:default"><div class="seg" style="flex:1">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${S.auto.arrondis.mult===x}">×${x}</button>`).join('')}</div></div>`:''}
+    <div class="rv-tiles">
+      <div class="rv-tile${prog.actif?' on':''}"><div class="rv-tile-top"><span class="ico" style="--kc:var(--accent)">${ico('repeat')}</span><button class="tog" role="switch" aria-checked="${prog.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div><b>Virement programmé</b><span class="small muted">${prog.actif ? fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]) : 'Désactivé'}</span></div>
+      <div class="rv-tile${arr.actif?' on':''}"><div class="rv-tile-top"><span class="ico" style="--kc:var(--accent)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers l\'épargne' : 'Désactivée'}</span></div>
     </div>
-    ${au.total>0?`<p class="small muted num">En tout, environ <b style="color:var(--ink)">${fmt0(au.total)} par mois</b>. Ces versements s'ajoutent tout seuls à ton épargne : les virements à leur date ; les arrondis à chaque dépense que tu notes (estimation ci-dessus).</p>`:''}
+    ${prog.actif?`<div class="panel rv-cfg"><span class="label">Virement programmé</span>
+      <div class="rv-cfg-row"><input id="progM" inputmode="decimal" value="${prog.montant}" aria-label="Montant"><select id="progF" aria-label="Fréquence">${[['jour','par jour'],['semaine','par semaine'],['mois','par mois']].map(([k,l])=>`<option value="${k}" ${prog.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="rv-cfg-row"><label class="field"><span class="lbl">Prochain virement</span><input id="progNext" type="date" value="${prog.next||today()}"></label><label class="field"><span class="lbl">Vers le coffre</span><select id="progObj">${opt(S.objectifs,prog.objId,'Aucun')}</select></label></div></div>`:''}
+    ${arr.actif?`<div class="panel rv-cfg"><span class="label">Petite monnaie</span>
+      <div class="seg">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${arr.mult===x}">×${x}</button>`).join('')}</div>
+      <p class="small muted">À chaque dépense que tu notes, Socle l'arrondit à l'euro et fait passer l'écart multiplié de ton compte courant vers ton épargne.</p></div>`:''}
+    ${au.total>0?`<p class="small muted num rv-note">En tout, environ <b style="color:var(--ink)">${fmt0(au.total)} par mois</b> s'ajoutent à ton épargne.</p>`:''}
   </section>
 
-  <section class="section"><div class="sec-head"><h2>Mes comptes</h2><button class="link" data-act="new-compte">+ Ajouter</button></div>
-    <div class="list">${S.comptes.map(c=>`<button class="row" data-edit-compte="${c.id}"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="grow"><span class="t">${esc(c.nom)}</span><span class="s">${{revolut:'Épargne',courant:'Compte courant',reglemente:'Livret',autre:'Placement'}[c.type]||''}</span></span><span class="amt">${fmt0(solde(c))}</span></button>`).join('')}</div>
+  <section class="section"><h2>Mes comptes</h2>
+    <div class="rv-accts">${S.comptes.map(c=>`<button class="rv-acct" data-edit-compte="${c.id}"><span class="rv-acct-top"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="rv-chip">${typeLbl[c.type]||''}</span></span><span class="rv-acct-name">${esc(c.nom)}</span><b class="num rv-acct-bal">${fmt0(solde(c))}</b></button>`).join('')}<button class="rv-acct rv-add" data-act="new-compte"><span class="rv-plus">+</span><span>Ajouter un compte</span></button></div>
   </section>`;
 }
 function rateSentence(){
