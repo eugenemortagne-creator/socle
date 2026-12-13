@@ -1039,7 +1039,7 @@ const FREQ = {mois:{n:'Chaque mois',d:1},trimestre:{n:'Chaque trimestre',d:3},an
 
 const eur = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const eur0 = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-const fmt = n => eur.format(n||0), fmt0 = n => eur0.format(Math.round(n||0));
+const fmt = n => eur.format(Math.abs(n||0)<0.005 ? 0 : n), fmtI = n => eur0.format(Math.round(n||0)), fmt0 = n => { n = n||0; return Math.abs(n-Math.round(n))<0.005 ? fmtI(n) : eur.format(Math.abs(n)<0.005?0:n); };
 const fmtA = n => Math.abs(n - Math.round(n)) < 0.005 ? fmt0(n) : fmt(n);
 const pct = (n,d=1) => (Math.round(n*10**d)/10**d).toLocaleString('fr-FR') + ' %';
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2456,7 +2456,7 @@ function countUps(){
     const from = shown[k] ?? to; shown[k] = to;
     if (reduced || Math.abs(from-to) < 0.5) return;
     const t0 = performance.now(), dur = from===0 ? 1100 : 700;
-    const step = now => { if (!el.isConnected) return; const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4); el.innerHTML = f(from+(to-from)*e); if (p<1) requestAnimationFrame(step); else el.innerHTML = f(to); };
+    const step = now => { if (!el.isConnected) return; const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4); el.innerHTML = (f===fmt0?fmtI:f)(from+(to-from)*e); if (p<1) requestAnimationFrame(step); else el.innerHTML = f(to); };
     requestAnimationFrame(step);
   });
 }
