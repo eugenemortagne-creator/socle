@@ -877,6 +877,8 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .rp-incl{margin-top:10px;padding:10px 0 0 12px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:2px}
 .rp-sub{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:15px}.rp-sub b{margin-left:auto;font-weight:600}.rp-sub .grow{flex:1;min-width:0}
 .discret .rp-big,.discret .rp-box b,.discret .rp-sub b{filter:blur(8px)}
+.rv-add{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:84px}
+.rp-box{padding:14px 16px}.rp-hero{margin-bottom:14px}
 </style>
 
 <div id="scroll">
@@ -1695,10 +1697,10 @@ function repartition(bal, n){
       <div class="rp-hero"><span class="label">Total sur mon compte épargne</span><b class="num rp-big">${fmt0(bal)}</b></div>
       <div class="rp-bar">${seg}</div>
       <div class="rp-split">
-        ${parts.length?`<div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:${parts[0].c}"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b><span class="small muted">dans tes coffres</span></div>`:''}
-        <div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:var(--line)"></span>Libre</span><b class="num${libre<0?' neg':''}">${fmt0(libre)}</b><span class="small muted">à ta disposition</span></div>
+        ${parts.length?`<div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:${parts[0].c}"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b></div>`:''}
+        <div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:var(--line)"></span>Libre</span><b class="num${libre<0?' neg':''}">${fmt0(libre)}</b></div>
       </div>
-      ${parts.length?`<div class="rp-incl"><span class="small muted">Détail des coffres · déjà compris dans les ${fmt0(bal)}, pas en plus</span>${sub}</div>`:''}
+      ${parts.length>1?`<div class="rp-incl">${sub}</div>`:''}
       <button class="btn ghost sm" data-act="solde" style="margin-top:12px">${ico('sync2')} Mettre à jour avec mon vrai solde</button>
     </div></section>`;
 }
@@ -1716,9 +1718,9 @@ function vRevolut(){
   <section class="section"><h2>Ma formule</h2>
     <div class="panel rv-plan">
       <div class="rv-plan-top"><div><span class="label">Formule</span><b class="rv-plan-name">${F.nom}</b></div><div class="rv-rate"><b class="num">${pc(pal[0][1])}</b><span>par an</span></div></div>
-      <div class="rv-tiers">${tiers}</div>
+      ${pal.length>1?`<div class="rv-tiers">${tiers}</div>`:''}
       <div class="seg" role="group" aria-label="Formule Revolut">${Object.entries(FORMULES).map(([k,v])=>`<button data-formule="${k}" aria-pressed="${k===S.formule}">${v.nom}</button>`).join('')}</div>
-      <div class="rv-promo"><span class="rv-badge">5,25 %</span><div class="grow"><b>Offre de bienvenue</b><span class="small muted">${S.promo.actif ? (pi.actif ? `Encore ${pi.reste} jours (jusqu'au ${longDate(pi.fin)})` : 'Terminée') : '4 mois pour les nouveaux clients'}</span></div><button class="tog" role="switch" aria-checked="${!!S.promo.actif}" data-toggle="promo" aria-label="Offre de bienvenue"></button></div>
+      <div class="rv-promo"><span class="rv-badge">5,25 %</span><div class="grow"><b>Offre de bienvenue</b><span class="small muted">${S.promo.actif ? (pi.actif ? `Encore ${pi.reste} jours (jusqu'au ${longDate(pi.fin)})` : 'Terminée') : ''}</span></div><button class="tog" role="switch" aria-checked="${!!S.promo.actif}" data-toggle="promo" aria-label="Offre de bienvenue"></button></div>
       ${S.promo.actif?`<div class="field"><label for="promoDebut">Activée le</label><input id="promoDebut" type="date" value="${S.promo.debut}"></div>`:''}
     </div>
   </section>
@@ -1733,8 +1735,8 @@ function vRevolut(){
       <div class="rv-cfg-row"><label class="field"><span class="lbl">Prochain virement</span><input id="progNext" type="date" value="${prog.next||today()}"></label><label class="field"><span class="lbl">Vers le coffre</span><select id="progObj">${opt(S.objectifs,prog.objId,'Aucun')}</select></label></div></div>`:''}
     ${arr.actif?`<div class="panel rv-cfg"><span class="label">Petite monnaie</span>
       <div class="seg">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${arr.mult===x}">×${x}</button>`).join('')}</div>
-      <p class="small muted">À chaque dépense que tu notes, Socle l'arrondit à l'euro et fait passer l'écart multiplié de ton compte courant vers ton épargne.</p></div>`:''}
-    ${au.total>0?`<p class="small muted num rv-note">En tout, environ <b style="color:var(--ink)">${fmt0(au.total)} par mois</b> s'ajoutent à ton épargne.</p>`:''}
+      </div>`:''}
+    
   </section>
 
   <section class="section"><h2>Mes comptes</h2>
