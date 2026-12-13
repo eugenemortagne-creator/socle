@@ -919,6 +919,28 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .cf-foot{display:flex;align-items:center;gap:8px}.cf-foot-t{flex:1;min-width:0}.cf-foot-t b{color:var(--ink)}
 .cf-add{width:36px;height:36px;border-radius:12px;border:0;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;flex:none}.cf-add svg{width:18px;height:18px}
 .discret .cf-big,.discret .cf-amt b,.discret .cf-pct{filter:blur(8px)}
+
+/* ---- v52 : couleurs */
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.hero.acard{outline:2px solid color-mix(in srgb,var(--ha,transparent) 70%,transparent);outline-offset:-2px}
+.hero.acard>.label{color:var(--ha)!important}
+.env-row::after{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--cc,transparent)}
+.vault-mini.vm{position:relative;overflow:hidden;gap:12px;padding:16px 16px 16px 18px}
+.vault-mini.vm::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--cc)}
+.vm-top{display:flex;justify-content:space-between;align-items:center}.vm-top .cf-ico{width:38px;height:38px;border-radius:12px}.vm-top .cf-ico svg{width:19px;height:19px}
+.vm-pct{font-family:var(--f-display);font-size:18px;font-weight:700;color:var(--cc)}
+.vm-t{display:flex;flex-direction:column;gap:1px;min-width:0}.vm-t b{font-size:17px}
+.vault-mini.vm .cf-bar{height:8px}
+.rp-box{background:color-mix(in srgb,var(--cc,var(--accent)) 11%,var(--surface))}
+.rv-plan{position:relative;overflow:hidden}.rv-plan::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--k2)}
+.rv-plan-id{display:flex;align-items:center;gap:12px}.rv-plan-id .cf-ico{width:44px;height:44px;border-radius:14px}
+.rv-plan-name{font-size:26px!important}.rv-rate b{color:var(--k2)!important}
+.rv-promo{border-top:0!important;background:color-mix(in srgb,var(--k2) 13%,transparent);border-radius:14px;padding:12px 14px!important}.rv-promo .rv-badge{background:var(--k2);color:#fff}
+.rv-tile{position:relative;overflow:hidden}.rv-tile.on{background:color-mix(in srgb,var(--cc) 11%,var(--surface))!important;border-color:color-mix(in srgb,var(--cc) 45%,transparent)!important}
+.rv-acct{position:relative;overflow:hidden;padding-left:18px!important}.rv-acct::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--cc)}
+.rv-acct .ico{background:color-mix(in srgb,var(--cc) 16%,transparent)!important;color:var(--cc)!important}.rv-acct .rv-chip{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--cc)}
+.rv-add::before{display:none}
+.panel.rp{position:relative}
 </style>
 
 <div id="scroll">
@@ -1459,8 +1481,8 @@ const rank = {bad:0,warn:1,good:2,'':3};
 
 
 function heroRail(tot, cur, ks){
-  const card = (label, n, key, sub, extra, first) => `<section class="hero acard" aria-label="${esc(label)}"><span class="label">${esc(label)}</span><div class="big num" data-n="${n}" data-f="big" data-k="${key}">${bigAmount(n)}</div>${sub}${extra||''}</section>`;
-  const first = card('Mon épargne', tot, 'tot', `<div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>`, spark(ks));
+  const card = (label, n, key, sub, extra, first, ha) => `<section class="hero acard" style="--ha:var(${ha||'--k4'})" aria-label="${esc(label)}"><span class="label">${esc(label)}</span><div class="big num" data-n="${n}" data-f="big" data-k="${key}">${bigAmount(n)}</div>${sub}${extra||''}</section>`;
+  const first = card('Mon épargne', tot, 'tot', `<div class="delta"><span class="up-badge num">${cur>=0?'+':''}${fmt0(cur)}</span><span>mis de côté ce mois-ci</span></div>`, spark(ks), 0, '--k1');
   const ccInfo = K => {
     const due = S.fixes.filter(f=>(f.freq||'mois')==='mois').map(f=>({f, d:nextDue(f)})).sort((x,y)=>x.d.localeCompare(y.d));
     const left = due.filter(x=>monthKey(x.d)===K), sum = left.reduce((t,x)=>t+x.f.montant,0), nx = due[0];
@@ -1470,7 +1492,7 @@ function heroRail(tot, cur, ks){
   const others = (ep.length>1 && ep.some(c=>c.type!=='courant') ? ep.filter(c=>c.type!=='courant') : []).concat(cc);
   const pref = curKey();
   const slides = others.map(c => c.type==='courant'
-    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmtA(ccSpent(pref))}</span><span>dépensé ce mois-ci</span>${solde(c)<0?'<span class="up-badge dn num" style="margin-left:6px">Solde négatif</span>':''}</div>`, ccInfo(pref))
+    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmtA(ccSpent(pref))}</span><span>dépensé ce mois-ci</span>${solde(c)<0?'<span class="up-badge dn num" style="margin-left:6px">Solde négatif</span>':''}</div>`, ccInfo(pref), 0, '--k3')
     : card(c.nom||'Compte', solde(c), 'acc'+c.id, `<div class="delta"><span>Compte épargne</span></div>`, ''));
   if (!slides.length) return first;
   const all = (cc.length ? slides.filter((_,k)=>others[k].type==='courant').concat([first], slides.filter((_,k)=>others[k].type!=='courant')) : [first].concat(slides)), i = Math.min(railIdx.hrail, all.length-1);
@@ -1518,11 +1540,11 @@ function monthDual(K){
     <div class="sec-head"><h2 style="text-transform:capitalize">${monthName(K,{month:'long'})}</h2><span class="pill num">Jour ${mp.day} sur ${daysIn(K)}</span></div>
     <div class="dcols">
       <div class="dcol">${gauge(r, mp.elapsed)}
-        <span class="label">Reste à dépenser</span><b class="dam num ${reste<0?'neg':''}" data-n="${reste}" data-f="eur0" data-k="reste">${fmt0(reste)}</b>
+        <span class="label"><i class="ldot" style="background:var(--k2)"></i>Reste à dépenser</span><b class="dam num ${reste<0?'neg':''}" data-n="${reste}" data-f="eur0" data-k="reste">${fmt0(reste)}</b>
         <div class="small muted num">${fmt0(sp)} sur ${fmt0(E)}${le?`<br>Reste en ${esc(le.nom)} : <b class="${leLeft<0?'neg':''}" style="${leLeft<0?'':'color:var(--ink)'}">${fmt0(leLeft)}</b>`:''}</div>
       </div>
       <div class="dcol">${gauge(T>0?D/T:0, mp.elapsed, 'prélevé', true)}
-        <span class="label">Reste à prélever</span><b class="dam num" data-n="${resteF}" data-f="eur0" data-k="resteFix">${fmt0(resteF)}</b>
+        <span class="label"><i class="ldot" style="background:var(--k3)"></i>Reste à prélever</span><b class="dam num" data-n="${resteF}" data-f="eur0" data-k="resteFix">${fmt0(resteF)}</b>
         <div class="small muted num">${fmt0(D)} sur ${fmt0(T)}${nx?`<br>Prochain : <b style="color:var(--ink)">${esc(nx.f.nom)}</b>, ${dayMonth(nx.d)}`:''}</div>
       </div>
     </div>
@@ -1591,7 +1613,7 @@ function ring(p, col, size=52){
 }
 function vaultMini(o){
   const g = goalStatus(o), col = `var(${COLORS[o.couleur%COLORS.length]})`;
-  return `<button class="vault-mini" data-edit-goal="${o.id}">${ring(g.p,col,46)}<span style="display:flex;flex-direction:column;gap:1px;min-width:0"><span class="t">${esc(o.nom)}</span><span class="amt" style="font-size:15px">${fmt0(g.done)}</span><span class="small muted num">sur ${fmt0(o.cible)}</span></span></button>`;
+  return `<button class="vault-mini vm" style="--cc:${col}" data-edit-goal="${o.id}"><span class="vm-top"><span class="cf-ico">${ico('vault')}</span><span class="vm-pct num">${Math.round(g.p*100)} %</span></span><span class="vm-t"><span class="t">${esc(o.nom)}</span><span class="num"><b>${fmt0(g.done)}</b> <span class="muted small">/ ${fmt0(o.cible)}</span></span></span><span class="cf-bar"><i style="width:${(g.p*100).toFixed(1)}%"></i></span></button>`;
 }
 function insights(couv, taux){
   const out = [], add = (i, c, t) => out.push(`<div class="insight"><span class="ico" style="--kc:var(${c})">${ico(i)}</span><p>${t}</p></div>`);
@@ -1606,7 +1628,7 @@ function insights(couv, taux){
 function envRow(e, k){
   const st = envStatus(e,k), col = st.etat==='bad'?'--bad':st.etat==='warn'?'--warn':cat(e.cat).k;
   const sub = st.pl>0 ? (st.reste>=0 ? `Reste ${fmt0(st.reste)}${st.mp.elapsed<1?' · '+fmt(st.parJour)+' / jour':''}` : `Dépassé de ${fmt0(-st.reste)}`) : 'Touche pour fixer un plafond';
-  return `<button class="env-row" data-env="${e.id}">
+  return `<button class="env-row" style="--cc:var(${col})" data-env="${e.id}">
     <span class="env-top">${catIco(e.cat)}<span class="grow"><span class="env-name"><span class="t">${esc(e.nom)}</span><span class="amt num">${fmt0(st.s)}<span class="muted" style="font-weight:500;font-size:13px">${st.pl>0?' / '+fmt0(st.pl):''}</span></span></span><span class="small muted num env-sub">${st.etat==='warn'||st.etat==='bad'?`<b style="color:var(--${st.etat})">${st.txt}</b> · `:''}${sub}</span></span></span>
     <span class="bar" style="--gc:var(${col})"><i style="width:${Math.min(100,st.r*100).toFixed(1)}%"></i>${st.mp.elapsed>0&&st.mp.elapsed<1?`<em style="left:${(st.mp.elapsed*100).toFixed(1)}%"></em>`:''}</span>
   </button>`;
@@ -1739,19 +1761,19 @@ function movRow(m){
 }
 
 function repartition(bal, n){
-  const ids = new Set(idsEp()), pal = ['#8a6a2c','#4f7a5b','#3b5bfd','#b07a22','#8a5a9c'];
-  const parts = S.objectifs.map((o,i)=>({nom:o.nom, v:S.mouvements.filter(m=>m.objId===o.id && ids.has(m.compteId)).reduce((t,m)=>t+m.montant,0), c:pal[i%pal.length]})).filter(x=>x.v>0.004);
+  const ids = new Set(idsEp()), pal = S.objectifs.map(o=>`var(${COLORS[o.couleur%COLORS.length]})`);
+  const parts = S.objectifs.map((o,i)=>({nom:o.nom, v:S.mouvements.filter(m=>m.objId===o.id && ids.has(m.compteId)).reduce((t,m)=>t+m.montant,0), c:pal[i]})).filter(x=>x.v>0.004);
   const inC = parts.reduce((t,x)=>t+x.v,0), libre = bal - inC;
   const tot = Math.max(bal, inC, 0.01);
-  const seg = parts.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${x.c}"></i>`).join('') + (libre>0 ? `<i style="width:${(libre/tot*100).toFixed(2)}%;background:var(--line)"></i>` : '');
+  const seg = parts.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${x.c}"></i>`).join('') + (libre>0 ? `<i style="width:${(libre/tot*100).toFixed(2)}%;background:color-mix(in srgb,var(--accent) 38%,var(--surface-3))"></i>` : '');
   const sub = parts.map(x=>`<div class="rp-sub"><span class="rp-dot" style="background:${x.c}"></span><span class="grow">${esc(x.nom)}</span><b class="num">${fmt0(x.v)}</b></div>`).join('');
   return `<section class="section"><div class="sec-head"><h2>Mon épargne</h2><span class="pill num">+${fmt(n/12)} /mois</span></div>
     <div class="panel rp">
       <div class="rp-hero"><span class="label">Total sur mon compte épargne</span><b class="num rp-big">${fmt0(bal)}</b></div>
       <div class="rp-bar">${seg}</div>
       <div class="rp-split">
-        ${parts.length?`<div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:${parts[0].c}"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b></div>`:''}
-        <div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:var(--line)"></span>Libre</span><b class="num${libre<0?' neg':''}">${fmt0(libre)}</b></div>
+        ${parts.length?`<div class="rp-box" style="--cc:var(--muted)"><span class="rp-k"><span class="rp-dot" style="background:var(--muted)"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b></div>`:''}
+        <div class="rp-box" style="--cc:var(--accent)"><span class="rp-k"><span class="rp-dot" style="background:var(--accent)"></span>Libre</span><b class="num${libre<0?' neg':''}">${fmt0(libre)}</b></div>
       </div>
       ${parts.length>1?`<div class="rp-incl">${sub}</div>`:''}
       <button class="btn ghost sm" data-act="solde" style="margin-top:12px">${ico('sync2')} Mettre à jour avec mon vrai solde</button>
@@ -1770,7 +1792,7 @@ function vRevolut(){
 
   <section class="section"><h2>Ma formule</h2>
     <div class="panel rv-plan">
-      <div class="rv-plan-top"><div><span class="label">Formule</span><b class="rv-plan-name">${F.nom}</b></div><div class="rv-rate"><b class="num">${pc(pal[0][1])}</b><span>par an</span></div></div>
+      <div class="rv-plan-top"><div class="rv-plan-id"><span class="cf-ico" style="--cc:var(--k2)">${ico('card')}</span><div><span class="label">Formule</span><b class="rv-plan-name">${F.nom}</b></div></div><div class="rv-rate"><b class="num">${pc(pal[0][1])}</b><span>par an</span></div></div>
       ${pal.length>1?`<div class="rv-tiers">${tiers}</div>`:''}
       <div class="seg" role="group" aria-label="Formule Revolut">${Object.entries(FORMULES).map(([k,v])=>`<button data-formule="${k}" aria-pressed="${k===S.formule}">${v.nom}</button>`).join('')}</div>
       <div class="rv-promo"><span class="rv-badge">5,25 %</span><div class="grow"><b>Offre de bienvenue</b><span class="small muted">${S.promo.actif ? (pi.actif ? `Encore ${pi.reste} jours (jusqu'au ${longDate(pi.fin)})` : 'Terminée') : ''}</span></div><button class="tog" role="switch" aria-checked="${!!S.promo.actif}" data-toggle="promo" aria-label="Offre de bienvenue"></button></div>
@@ -1780,8 +1802,8 @@ function vRevolut(){
 
   <section class="section"><h2>Épargne automatique</h2>
     <div class="rv-tiles">
-      <div class="rv-tile${prog.actif?' on':''}"><div class="rv-tile-top"><span class="ico" style="--kc:var(--accent)">${ico('repeat')}</span><button class="tog" role="switch" aria-checked="${prog.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div><b>Virement programmé</b><span class="small muted">${prog.actif && prog.echec ? '<span style="color:var(--bad)">Solde insuffisant</span>' : prog.actif ? fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]) : 'Désactivé'}</span></div>
-      <div class="rv-tile${arr.actif?' on':''}"><div class="rv-tile-top"><span class="ico" style="--kc:var(--accent)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers l\'épargne' : 'Désactivée'}</span></div>
+      <div class="rv-tile${prog.actif?' on':''}" style="--cc:var(--k1)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><button class="tog" role="switch" aria-checked="${prog.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div><b>Virement programmé</b><span class="small muted">${prog.actif && prog.echec ? '<span style="color:var(--bad)">Solde insuffisant</span>' : prog.actif ? fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]) : 'Désactivé'}</span></div>
+      <div class="rv-tile${arr.actif?' on':''}" style="--cc:var(--k3)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k3)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers l\'épargne' : 'Désactivée'}</span></div>
     </div>
     ${prog.actif?`<div class="panel rv-cfg"><span class="label">Virement programmé</span>
       <div class="rv-cfg-row"><input id="progM" inputmode="decimal" value="${prog.montant}" aria-label="Montant"><select id="progF" aria-label="Fréquence">${[['jour','par jour'],['semaine','par semaine'],['mois','par mois']].map(([k,l])=>`<option value="${k}" ${prog.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
@@ -1793,7 +1815,7 @@ function vRevolut(){
   </section>
 
   <section class="section"><h2>Mes comptes</h2>
-    <div class="rv-accts">${S.comptes.map(c=>`<button class="rv-acct" data-edit-compte="${c.id}"><span class="rv-acct-top"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="rv-chip">${typeLbl[c.type]||''}</span></span><span class="rv-acct-name">${esc(c.nom)}</span><b class="num rv-acct-bal">${fmtA(solde(c))}</b></button>`).join('')}<button class="rv-acct rv-add" data-act="new-compte"><span class="rv-plus">+</span><span>Ajouter un compte</span></button></div>
+    <div class="rv-accts">${S.comptes.map(c=>`<button class="rv-acct" style="--cc:var(${({revolut:'--k1',courant:'--k3',reglemente:'--k4'}[c.type])||'--k5'})" data-edit-compte="${c.id}"><span class="rv-acct-top"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="rv-chip">${typeLbl[c.type]||''}</span></span><span class="rv-acct-name">${esc(c.nom)}</span><b class="num rv-acct-bal">${fmtA(solde(c))}</b></button>`).join('')}<button class="rv-acct rv-add" data-act="new-compte"><span class="rv-plus">+</span><span>Ajouter un compte</span></button></div>
   </section>`;
 }
 function rateSentence(){
