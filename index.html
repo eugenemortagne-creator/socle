@@ -1103,6 +1103,16 @@ try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil'
 
 /* ---------- Épargne ---------- */
 const ccAcc = () => S.comptes.find(c=>c.type==='courant') || null;
+const roundUp2 = x => Math.round(x*100)/100;
+function syncArrondi(dep){
+  S.mouvements = S.mouvements.filter(m=>!(m.arr && m.depId===dep.id));
+  const k = Number(prefs.arrondi)||0, cc = ccAcc(), ep = revolutEp().find(c=>c.type!=='courant');
+  if (!k || !dep.cc || !cc || !ep) return;
+  const ru = roundUp2(Math.ceil(roundUp2(dep.montant)) - dep.montant), amt = roundUp2(ru*k);
+  if (!(amt>0)) return;
+  S.mouvements.push({id:uid(), date:dep.date, montant:-amt, compteId:cc.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
+  S.mouvements.push({id:uid(), date:dep.date, montant:amt, compteId:ep.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
+}
 const ccSpent = (pref) => S.depenses.filter(d=>d.cc && (!pref || d.date.startsWith(pref))).reduce((s,d)=>s+d.montant,0);
 const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).reduce((s,m)=>s+m.montant,0) - (ccAcc() && ccAcc().id===c.id ? ccSpent() : 0);
 /* « Mon épargne » = comptes d'épargne seulement : le compte courant (dépenses du mois) n'est pas compté */
@@ -1864,8 +1874,12 @@ function oReglages(){
 
   <section class="set-group"><span class="label">Préférences</span><div class="list">
     <div class="set-row set-col"><span class="grow"><b>Écran d'ouverture</b></span>${segPref('start',[['accueil','Accueil'],['plan','Budget'],['last','Dernier vu']])}</div>
-    <div class="set-row set-col"><span class="grow"><b>Le bouton + s'ouvre sur</b></span>${segPref('quickMode',[['dep','Dépense'],['ep','Épargne']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Le bouton + s'ouvre sur</b></span>${segPref('quickMode',[['dep','Dépense'],['ep','Ajout']])}</div>
     <div class="set-row"><span class="grow"><b>Devise et dates</b><span class="small muted">Euro (€), format français</span></span></div>
+  </div></section>
+
+  <section class="set-group"><span class="label">Arrondis</span><div class="list">
+    <div class="set-row set-col"><span class="grow"><b>Petite monnaie vers l'épargne</b><span class="small muted">Chaque dépense que tu notes est arrondie à l'euro, et l'écart, multiplié, passe de ton compte courant à ton compte épargne (comme sur Revolut)</span></span>${segPref('arrondi',[['0','Non'],['1','×1'],['2','×2'],['3','×3'],['5','×5']])}</div>
   </div></section>
 
   <section class="set-group"><span class="label">Confidentialité</span><div class="list">
@@ -2253,7 +2267,7 @@ function quickSheet(mode, preset={}){
       const envId = pressed('q_env') || null, date = qDate(), note = val('q_n').trim();
       guardEnv = envId;
       return guard(a, 0, () => {
-      S.depenses.push({id:uid(), date, montant:a, envId, note, cc:true});
+      const nd = {id:uid(), date, montant:a, envId, note, cc:true}; S.depenses.push(nd); syncArrondi(nd);
       closeSheet(); buzz(12); const e = S.enveloppes.find(x=>x.id===envId);
       if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmt0(st.reste)}` : `${e.nom} dépassé de ${fmt0(-st.reste)}`); flashEnv(envId); }
       else commit('Dépense ajoutée');
@@ -2389,8 +2403,8 @@ function depSheet(d){
     <div class="field"><label for="d_m">Montant</label><input id="d_m" inputmode="decimal" value="${d.montant}"></div>
     <div class="field"><label for="d_e">Enveloppe</label><select id="d_e">${opt(S.enveloppes,d.envId,'Hors enveloppe')}</select></div>
     <div class="field"><label for="d_d">Date</label><input id="d_d" type="date" value="${d.date}"></div><div class="field"><label for="d_n">Note</label><input id="d_n" value="${esc(d.note)}"></div>`,
-  () => { const a = num(val('d_m')); if (a<=0) return err('Indique un montant.'); Object.assign(d,{montant:a, envId:val('d_e')||null, date:val('d_d')||d.date, note:val('d_n').trim()}); closeSheet(); commit('Dépense modifiée'); },
-  () => { S.depenses = S.depenses.filter(x=>x.id!==d.id); closeSheet(); commit('Dépense supprimée'); });
+  () => { const a = num(val('d_m')); if (a<=0) return err('Indique un montant.'); Object.assign(d,{montant:a, envId:val('d_e')||null, date:val('d_d')||d.date, note:val('d_n').trim()}); syncArrondi(d); closeSheet(); commit('Dépense modifiée'); },
+  () => { S.depenses = S.depenses.filter(x=>x.id!==d.id); S.mouvements = S.mouvements.filter(m=>!(m.arr && m.depId===d.id)); closeSheet(); commit('Dépense supprimée'); });
 }
 function envSheet(e, after){
   const isNew = !e; e = e || {nom:'',plafond:'',cat:'carburant'};
