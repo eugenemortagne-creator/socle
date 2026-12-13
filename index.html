@@ -896,12 +896,29 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .bd-calc{gap:4px;padding-top:2px}.bd-calc .min-ln{font-size:13px}.bd-calc .min-ln b{font-size:13px;font-weight:500;color:var(--muted)}
 .bd-tile.off{opacity:.4}.bd-dot{width:10px;height:10px;border-radius:50%}
 .bd-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;background:transparent;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--accent);font-weight:600;font-size:15px}
-.bd-add b{font-weight:600}
+.bd-add b{font-weight:600}.bd-add svg{width:20px;height:20px;flex:none}
 .bd-min{display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;color:var(--ink);border:0}
 .bd-min-top{display:flex;align-items:center;justify-content:space-between}
 .bd-min-big{display:flex;align-items:baseline;gap:8px}.bd-min-big b{font-family:var(--f-display);font-size:34px;letter-spacing:-.02em}.bd-min-big span{color:var(--muted);font-size:15px}
 .bd-min-note{font-size:14px;font-weight:600}
 .bud-seg{margin-top:4px}
+
+.cf-hero{display:flex;flex-direction:column;gap:10px}
+.cf-hero-row{display:flex;align-items:baseline;gap:10px}.cf-big{font-family:var(--f-display);font-size:40px;line-height:1.05;letter-spacing:-.02em}.cf-of{color:var(--muted);font-size:15px}
+.cf-hero-foot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.cf-list{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.cf-card{background:var(--surface);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.cf-card::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--cc)}
+.cf-main{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;background:none;border:0;padding:0;color:var(--ink)}
+.cf-top{display:flex;align-items:center;gap:12px}
+.cf-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 16%,transparent);color:var(--cc);flex:none}.cf-ico svg{width:22px;height:22px}
+.cf-top .grow{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cf-name{font-weight:600;font-size:17px}.cf-amt{font-size:14.5px}.cf-amt b{font-weight:700}
+.cf-pct{font-family:var(--f-display);font-size:22px;font-weight:700;color:var(--cc)}
+.cf-bar{height:10px;border-radius:5px;background:var(--surface-3);overflow:hidden}.cf-bar i{display:block;height:100%;border-radius:5px;background:var(--cc);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.cf-foot{display:flex;align-items:center;gap:8px}.cf-foot-t{flex:1;min-width:0}.cf-foot-t b{color:var(--ink)}
+.cf-add{width:36px;height:36px;border-radius:12px;border:0;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;flex:none}.cf-add svg{width:18px;height:18px}
+.discret .cf-big,.discret .cf-amt b,.discret .cf-pct{filter:blur(8px)}
 </style>
 
 <div id="scroll">
@@ -1684,27 +1701,35 @@ function repartition(pl){
 
 function vCoffres(){
   const tot = S.objectifs.reduce((s,o)=>s+o.cible,0), done = S.objectifs.reduce((s,o)=>s+Math.min(o.cible,Math.max(0,epargneObj(o))),0);
-  const rec = [...S.mouvements].reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  const rec = [...S.mouvements].filter(m=>m.objId).reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  const p = tot>0 ? Math.min(1,done/tot) : 0;
   return `
-  ${S.objectifs.length?`<p class="muted num" style="margin-top:-12px"><b style="color:var(--ink)">${fmt0(done)}</b> mis de côté sur ${fmt0(tot)}</p>`:''}
-  <div class="section">${S.objectifs.map(vaultCard).join('') || `<div class="panel empty">Un coffre, c'est un objectif : permis, moto, voyage…</div>`}</div>
-  <button class="btn" data-act="new-goal">Nouveau coffre</button>
+  ${S.objectifs.length?`<section class="section"><div class="panel cf-hero">
+    <span class="label">Mis de côté</span>
+    <span class="cf-hero-row"><b class="cf-big num">${fmt0(done)}</b><span class="cf-of num">sur ${fmt0(tot)}</span></span>
+    <span class="bar" style="--gc:var(--accent)"><i style="width:${(p*100).toFixed(1)}%"></i></span>
+    <span class="cf-hero-foot num"><span>${S.objectifs.length} coffre${S.objectifs.length>1?'s':''}</span><span>${Math.round(p*100)} %</span></span>
+  </div></section>`:''}
+  <section class="section">
+    <div class="cf-list">${S.objectifs.map(vaultCard).join('') || `<div class="panel empty">Aucun coffre</div>`}</div>
+    <button class="bd-add" data-act="new-goal">${ico('plus')}<b>Nouveau coffre</b></button>
+  </section>
   ${rec.length?`<section class="section">
     <div class="sec-head"><h2>Derniers versements</h2><button class="link" data-act="history">Tout voir</button></div>
     <div class="list">${rec.map(movRow).join('')}</div>
   </section>`:''}`;
 }
 function vaultCard(o){
-  const g = goalStatus(o), col = `var(${COLORS[o.couleur%COLORS.length]})`, et = eta(o);
-  const color = g.etat==='bad'?'--bad':g.etat==='warn'?'--warn':'--good';
-  const line = g.reste<=0 ? 'Objectif atteint, bravo.' : g.mois>0 ? `Mets <b>${fmt0(g.parMois)} par mois</b> pour l'avoir le ${longDate(o.date)}.` : `La date est passée : il manque ${fmt0(g.reste)}.`;
-  return `<button class="vault" data-edit-goal="${o.id}">
-    <span class="vault-top">${ring(g.p,col)}<span class="grow"><h3>${esc(o.nom)}</h3><span class="num"><b>${fmt0(g.done)}</b> <span class="muted">sur ${fmt0(o.cible)}</span></span></span></span>
-    <span class="vault-lines">
-      <span class="small vline"><span class="vdot" style="background:var(${color})"></span><span class="muted">${line}</span></span>
-      ${et?`<span class="small vline"><span class="vdot" style="background:var(${et.ok?'--good':'--warn'})"></span><span style="color:var(${et.ok?'--good':'--warn'});font-weight:600">${et.txt}</span></span>`:''}
-    </span>
-  </button>`;
+  const g = goalStatus(o), kc = COLORS[o.couleur%COLORS.length], col = `var(${kc})`;
+  const st = g.reste<=0 ? ['good','Atteint'] : g.etat==='bad' ? ['bad',g.txt] : g.etat==='warn' ? ['warn',g.txt] : ['good',g.txt];
+  const foot = g.reste<=0 ? 'Objectif atteint' : g.mois>0 ? `<b class="num">${fmt0(g.parMois)}</b> / mois · ${longDate(o.date)}` : `Il manque <b class="num">${fmt0(g.reste)}</b>`;
+  return `<div class="cf-card" style="--cc:${col}">
+    <button class="cf-main" data-edit-goal="${o.id}" aria-label="${esc(o.nom)}">
+      <span class="cf-top"><span class="cf-ico">${ico('vault')}</span><span class="grow"><span class="cf-name">${esc(o.nom)}</span><span class="cf-amt num"><b>${fmt0(g.done)}</b> <span class="muted">sur ${fmt0(o.cible)}</span></span></span><span class="cf-pct num">${Math.round(g.p*100)} %</span></span>
+      <span class="cf-bar"><i style="width:${(g.p*100).toFixed(1)}%"></i></span>
+    </button>
+    <span class="cf-foot"><span class="cf-foot-t small muted">${foot}</span><span class="pill ${st[0]}">${st[1]}</span><button class="cf-add" data-act="goal-in" data-goal="${o.id}" aria-label="Alimenter ${esc(o.nom)}">${ico('plus')}</button></span>
+  </div>`;
 }
 function movRow(m){
   const c = S.comptes.find(x=>x.id===m.compteId), o = S.objectifs.find(x=>x.id===m.objId), pos = m.montant>=0;
