@@ -2691,7 +2691,7 @@ document.addEventListener('pointerdown', e => {
   if (getComputedStyle(el).position==='static') el.style.position='relative';
   el.style.overflow = el.style.overflow || 'hidden'; el.appendChild(sp); setTimeout(()=>sp.remove(), 650);
 }, {passive:true});
-if ('serviceWorker' in navigator){ let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if (had) location.reload(); had = true; }); navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if ('serviceWorker' in navigator){ let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if (had) location.reload(); had = true; }); navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg=>{ const chk = () => { try{ reg.update(); }catch(_){} }; document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') chk(); }); setInterval(chk, 60000); }).catch(()=>{}); }
 })();
 </script>
 </body></html>
