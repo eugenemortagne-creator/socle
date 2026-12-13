@@ -871,6 +871,12 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .rv-add{align-items:center;justify-content:center;gap:6px;background:transparent;box-shadow:none;border:1.5px dashed var(--line);color:var(--accent);font-weight:600;font-size:14px;min-height:112px}
 .rv-plus{font-size:26px;line-height:1}
 .discret .rv-acct-bal{filter:blur(8px)}
+.rp-hero{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.rp-big{font-family:var(--f-display);font-size:40px;line-height:1.05;letter-spacing:-.02em}
+.rp-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}.rp-box{display:flex;flex-direction:column;gap:2px;background:var(--surface-2);border-radius:14px;padding:12px 14px}
+.rp-box b{font-size:22px;font-weight:700}.rp-k{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted)}
+.rp-incl{margin-top:10px;padding:10px 0 0 12px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.rp-sub{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:15px}.rp-sub b{margin-left:auto;font-weight:600}.rp-sub .grow{flex:1;min-width:0}
+.discret .rp-big,.discret .rp-box b,.discret .rp-sub b{filter:blur(8px)}
 </style>
 
 <div id="scroll">
@@ -1683,14 +1689,17 @@ function repartition(bal, n){
   const inC = parts.reduce((t,x)=>t+x.v,0), libre = bal - inC;
   const tot = Math.max(bal, inC, 0.01);
   const seg = parts.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${x.c}"></i>`).join('') + (libre>0 ? `<i style="width:${(libre/tot*100).toFixed(2)}%;background:var(--line)"></i>` : '');
-  const row = (c,t,v,neg) => `<div class="rp-row"><span class="rp-dot" style="background:${c}"></span><span class="grow">${esc(t)}</span><b class="num${neg?' neg':''}">${fmt0(v)}</b></div>`;
+  const sub = parts.map(x=>`<div class="rp-sub"><span class="rp-dot" style="background:${x.c}"></span><span class="grow">${esc(x.nom)}</span><b class="num">${fmt0(x.v)}</b></div>`).join('');
   return `<section class="section"><div class="sec-head"><h2>Mon épargne</h2><span class="pill num">+${fmt(n/12)} /mois</span></div>
     <div class="panel rp">
+      <div class="rp-hero"><span class="label">Total sur mon compte épargne</span><b class="num rp-big">${fmt0(bal)}</b></div>
       <div class="rp-bar">${seg}</div>
-      ${parts.map(x=>row(x.c,x.nom,x.v)).join('')}
-      ${row('var(--line)', parts.length?'Libre, hors coffres':'Libre', libre, libre<0)}
-      <div class="rp-tot num">= ${fmt0(bal)}</div>
-      <button class="btn ghost sm" data-act="solde" style="margin-top:8px">${ico('sync2')} Mettre à jour avec mon vrai solde</button>
+      <div class="rp-split">
+        ${parts.length?`<div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:${parts[0].c}"></span>Mis de côté</span><b class="num">${fmt0(inC)}</b><span class="small muted">dans tes coffres</span></div>`:''}
+        <div class="rp-box"><span class="rp-k"><span class="rp-dot" style="background:var(--line)"></span>Libre</span><b class="num${libre<0?' neg':''}">${fmt0(libre)}</b><span class="small muted">à ta disposition</span></div>
+      </div>
+      ${parts.length?`<div class="rp-incl"><span class="small muted">Détail des coffres · déjà compris dans les ${fmt0(bal)}, pas en plus</span>${sub}</div>`:''}
+      <button class="btn ghost sm" data-act="solde" style="margin-top:12px">${ico('sync2')} Mettre à jour avec mon vrai solde</button>
     </div></section>`;
 }
 function vRevolut(){
