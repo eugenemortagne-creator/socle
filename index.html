@@ -842,6 +842,12 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .g-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;padding:8px}
 .dual .dtot{margin-top:12px;text-align:center;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--muted);opacity:.85}
 .discret .dual .dtot{filter:blur(6px)}
+.rp .rp-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);gap:2px;margin-bottom:14px}.rp-bar i{display:block;height:100%}
+.rp-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}.rp-row b{font-weight:600}
+.rp-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.rp-tot{margin-top:6px;padding-top:10px;border-top:1px solid var(--line);text-align:right;font-size:13px;color:var(--muted)}
+.discret .rp-row b,.discret .rp-tot{filter:blur(6px)}
+.panel.rp{display:block}.rp .rp-row .grow{flex:1;min-width:0}.rp .rp-row{padding:6px 0}.rp .rp-row b{margin-left:auto}
 </style>
 
 <div id="scroll">
@@ -1106,7 +1112,7 @@ const ccAcc = () => S.comptes.find(c=>c.type==='courant') || null;
 const roundUp2 = x => Math.round(x*100)/100;
 function syncArrondi(dep){
   S.mouvements = S.mouvements.filter(m=>!(m.arr && m.depId===dep.id));
-  const k = Number(prefs.arrondi)||0, cc = ccAcc(), ep = revolutEp().find(c=>c.type!=='courant');
+  const k = S.auto.arrondis.actif ? (Number(S.auto.arrondis.mult)||0) : 0, cc = ccAcc(), ep = revolutEp().find(c=>c.type!=='courant');
   if (!k || !dep.cc || !cc || !ep) return;
   const ru = roundUp2(Math.ceil(roundUp2(dep.montant)) - dep.montant), amt = roundUp2(ru*k);
   if (!(amt>0)) return;
@@ -1648,15 +1654,26 @@ function movRow(m){
     <span class="amt ${pos?'pos':'neg'}">${pos?'+':''}${fmt(m.montant)}</span></button>`;
 }
 
+function repartition(bal, n){
+  const ids = new Set(idsEp()), pal = ['#8a6a2c','#4f7a5b','#3b5bfd','#b07a22','#8a5a9c'];
+  const parts = S.objectifs.map((o,i)=>({nom:o.nom, v:S.mouvements.filter(m=>m.objId===o.id && ids.has(m.compteId)).reduce((t,m)=>t+m.montant,0), c:pal[i%pal.length]})).filter(x=>x.v>0.004);
+  const inC = parts.reduce((t,x)=>t+x.v,0), libre = bal - inC;
+  const tot = Math.max(bal, inC, 0.01);
+  const seg = parts.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${x.c}"></i>`).join('') + (libre>0 ? `<i style="width:${(libre/tot*100).toFixed(2)}%;background:var(--line)"></i>` : '');
+  const row = (c,t,v,neg) => `<div class="rp-row"><span class="rp-dot" style="background:${c}"></span><span class="grow">${esc(t)}</span><b class="num${neg?' neg':''}">${fmt0(v)}</b></div>`;
+  return `<section class="section"><div class="sec-head"><h2>Mon épargne</h2><span class="pill num">+${fmt(n/12)} /mois</span></div>
+    <div class="panel rp">
+      <div class="rp-bar">${seg}</div>
+      ${parts.map(x=>row(x.c,x.nom,x.v)).join('')}
+      ${row('var(--line)', parts.length?'Libre, hors coffres':'Libre', libre, libre<0)}
+      <div class="rp-tot num">= ${fmt0(bal)}</div>
+      <button class="btn ghost sm" data-act="solde" style="margin-top:8px">${ico('sync2')} Mettre à jour avec mon vrai solde</button>
+    </div></section>`;
+}
 function vRevolut(){
   const bal = soldeRevolut(), pi = promoInfo(), n = netYear(bal), au = autoMensuel();
   return `
-  <section class="hero" aria-label="Mon épargne">
-    <span class="label">Mon épargne</span>
-    <div class="big num" data-n="${bal}" data-f="big" data-k="bal">${bigAmount(bal)}</div>
-    <div class="delta"><span class="up-badge num">+${fmt(n/12)}</span><span>d'intérêts par mois, après impôts</span></div>
-    <button class="hero-btn" data-act="solde">${ico('sync2')}Mettre à jour avec mon vrai solde</button>
-  </section>
+  ${repartition(bal, n)}
 
   <section class="section"><h2>Ma formule</h2>
     <div class="panel">
@@ -1673,10 +1690,10 @@ function vRevolut(){
       <div class="row" style="cursor:default"><span class="ico" style="--kc:var(--accent)">${ico('repeat')}</span><span class="grow"><span class="t">Virement programmé</span><span class="s">${S.auto.programme.actif ? fmt0(S.auto.programme.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[S.auto.programme.frequence]) : 'Désactivé'}</span></span><button class="tog" role="switch" aria-checked="${S.auto.programme.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div>
       ${S.auto.programme.actif?`<div class="row" style="cursor:default;gap:10px"><input id="progM" inputmode="decimal" value="${S.auto.programme.montant}" aria-label="Montant" style="flex:1"><select id="progF" aria-label="Fréquence" style="flex:1">${[['jour','par jour'],['semaine','par semaine'],['mois','par mois']].map(([k,l])=>`<option value="${k}" ${S.auto.programme.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
       <div class="row" style="cursor:default;gap:10px;flex-wrap:wrap"><label class="field" style="flex:1 1 140px"><span class="lbl">Prochain virement</span><input id="progNext" type="date" value="${S.auto.programme.next||today()}"></label><label class="field" style="flex:1 1 140px"><span class="lbl">Vers le coffre</span><select id="progObj">${opt(S.objectifs,S.auto.programme.objId,'Aucun')}</select></label></div>`:''}
-      <div class="row" style="cursor:default"><span class="ico" style="--kc:var(--accent)">${ico('round')}</span><span class="grow"><span class="t">Arrondis</span><span class="s">${S.auto.arrondis.actif ? 'Multiplié par '+S.auto.arrondis.mult+' · environ '+fmt0(au.r)+' par mois' : 'Chaque achat arrondi à l\'euro au-dessus'}</span></span><button class="tog" role="switch" aria-checked="${S.auto.arrondis.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div>
+      <div class="row" style="cursor:default"><span class="ico" style="--kc:var(--accent)">${ico('round')}</span><span class="grow"><span class="t">Arrondis des dépenses</span><span class="s">${S.auto.arrondis.actif ? 'Petite monnaie × '+S.auto.arrondis.mult+' vers l\'épargne' : 'Petite monnaie vers l\'épargne'}</span></span><button class="tog" role="switch" aria-checked="${S.auto.arrondis.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div>
       ${S.auto.arrondis.actif?`<div class="row" style="cursor:default"><div class="seg" style="flex:1">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${S.auto.arrondis.mult===x}">×${x}</button>`).join('')}</div></div>`:''}
     </div>
-    ${au.total>0?`<p class="small muted num">En tout, environ <b style="color:var(--ink)">${fmt0(au.total)} par mois</b>. Ces versements s'ajoutent tout seuls à ton épargne : les virements à leur date, les arrondis une fois par mois (estimés).</p>`:''}
+    ${au.total>0?`<p class="small muted num">En tout, environ <b style="color:var(--ink)">${fmt0(au.total)} par mois</b>. Ces versements s'ajoutent tout seuls à ton épargne : les virements à leur date ; les arrondis à chaque dépense que tu notes (estimation ci-dessus).</p>`:''}
   </section>
 
   <section class="section"><div class="sec-head"><h2>Mes comptes</h2><button class="link" data-act="new-compte">+ Ajouter</button></div>
@@ -1876,10 +1893,6 @@ function oReglages(){
     <div class="set-row set-col"><span class="grow"><b>Écran d'ouverture</b></span>${segPref('start',[['accueil','Accueil'],['plan','Budget'],['last','Dernier vu']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Le bouton + s'ouvre sur</b></span>${segPref('quickMode',[['dep','Dépense'],['ep','Ajout']])}</div>
     <div class="set-row"><span class="grow"><b>Devise et dates</b><span class="small muted">Euro (€), format français</span></span></div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Arrondis</span><div class="list">
-    <div class="set-row set-col"><span class="grow"><b>Petite monnaie vers l'épargne</b><span class="small muted">Chaque dépense que tu notes est arrondie à l'euro, et l'écart, multiplié, passe de ton compte courant à ton compte épargne (comme sur Revolut)</span></span>${segPref('arrondi',[['0','Non'],['1','×1'],['2','×2'],['3','×3'],['5','×5']])}</div>
   </div></section>
 
   <section class="set-group"><span class="label">Confidentialité</span><div class="list">
@@ -2639,14 +2652,6 @@ function autoRun(){
       S.mouvements.push({id:uid(), date:p.next, montant:amount, compteId:acc.id, objId:p.objId||null, note:'Épargne programmée', auto:true});
       p.next = p.frequence==='mois' ? inMonth(shiftKey(monthKey(p.next),1), p.jour||+p.next.slice(8)) : addDays(p.next, per||7);
       changed++;
-    }
-  }
-  const a = S.auto.arrondis;
-  if (a.actif && a.depuis && acc){
-    for (let k = a.depuis; k < K; k = shiftKey(k,1)){
-      if (a.fait && k <= a.fait) continue;
-      S.mouvements.push({id:uid(), date:inMonth(shiftKey(k,1),1), montant:Math.round(a.achats*0.5*a.mult), compteId:acc.id, objId:null, note:'Arrondis de '+monthName(k,{month:'long'})+' (estimé)', auto:true});
-      a.fait = k; changed++;
     }
   }
   if (changed && !S.example) persist();
