@@ -892,6 +892,8 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .bd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .bd-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:2px;text-align:left;background:var(--surface-2);border:0;border-radius:14px;padding:12px 14px;color:var(--ink);transition:opacity .2s}
 .bd-tile .bd-n{font-size:13px;font-weight:600;color:var(--muted)}.bd-tile b{grid-column:1/-1;font-size:20px;font-weight:700}.bd-tile .bd-p{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.bd-tile:last-child:nth-child(odd){grid-column:1/-1}
+.bd-calc{gap:4px;padding-top:2px}.bd-calc .min-ln{font-size:13px}.bd-calc .min-ln b{font-size:13px;font-weight:500;color:var(--muted)}
 .bd-tile.off{opacity:.4}.bd-dot{width:10px;height:10px;border-radius:50%}
 .bd-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;background:transparent;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--accent);font-weight:600;font-size:15px}
 .bd-add b{font-weight:600}
@@ -1039,7 +1041,7 @@ const FREQ = {mois:{n:'Chaque mois',d:1},trimestre:{n:'Chaque trimestre',d:3},an
 
 const eur = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const eur0 = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-const fmt = n => eur.format(Math.abs(n||0)<0.005 ? 0 : n), fmtI = n => eur0.format(Math.round(n||0)), fmt0 = n => { n = n||0; return Math.abs(n-Math.round(n))<0.005 ? fmtI(n) : eur.format(Math.abs(n)<0.005?0:n); };
+const fmt = n => eur.format(Math.abs(n||0)<0.005 ? 0 : n), fmtI = n => eur0.format(Math.round(n||0)), fmt0 = fmtI;
 const fmtA = n => Math.abs(n - Math.round(n)) < 0.005 ? fmt0(n) : fmt(n);
 const pct = (n,d=1) => (Math.round(n*10**d)/10**d).toLocaleString('fr-FR') + ' %';
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1385,11 +1387,18 @@ function minCard(){
   if (!minOn()) return `<button class="bd-add" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><b>Fixer une épargne minimum</b></button>`;
   const m = S.minimum.montant, p = epargneMois(), nom = esc(S.minimum.nom||'Mon projet');
   if (p===null) return `<button class="panel bd-min" data-act="minimum"><span class="bd-min-top"><span class="label">${nom}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire du mois</span></button>`;
-  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m;
+  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = epargneDetail() || {R:0,F:0,env:0,autres:0};
+  const ln = (t,v,strong,neg) => `<span class="min-ln"><span>${t}</span><b class="num">${neg?'− ':''}${fmt0(v)}</b></span>`;
   return `<button class="panel bd-min" data-act="minimum">
     <span class="bd-min-top"><span class="label">${nom}</span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Pas atteint'}</span></span>
     <span class="bd-min-big"><b class="num" style="${p<0?'color:var(--bad)':''}">${p<0?'− ':''}${fmt0(Math.abs(p))}</b><span>sur ${fmt0(m)}</span></span>
     <span class="bar" style="--gc:var(${ok?'--good':'--bad'})"><i style="width:${(r*100).toFixed(1)}%"></i></span>
+    <span class="min-calc bd-calc">
+      ${ln('Salaire du mois',d.R)}
+      ${ln('Prélèvements fixes',d.F,false,true)}
+      ${ln('Enveloppes',d.env,false,true)}
+      ${d.autres>0.5?ln('Autres dépenses',d.autres,false,true):''}
+    </span>
     <span class="bd-min-note num" style="color:var(${ok?'--good':'--bad'})">${ok?`+ ${fmt0(marge)} de marge`:`Il manque ${fmt0(-marge)}`}</span>
   </button>`;
 }
@@ -1438,13 +1447,13 @@ function heroRail(tot, cur, ks){
   const ccInfo = K => {
     const due = S.fixes.filter(f=>(f.freq||'mois')==='mois').map(f=>({f, d:nextDue(f)})).sort((x,y)=>x.d.localeCompare(y.d));
     const left = due.filter(x=>monthKey(x.d)===K), sum = left.reduce((t,x)=>t+x.f.montant,0), nx = due[0];
-    return `<div class="cc-info"><div class="cci"><span>Prélèvements restants ce mois-ci</span><b class="num">−${fmt0(sum)}</b></div>${nx?`<div class="cci"><span>Prochain · ${esc(nx.f.nom)} · ${dayMonth(nx.d)}</span><b class="num">−${fmt0(nx.f.montant)}</b></div>`:''}</div>`;
+    return `<div class="cc-info"><div class="cci"><span>Prélèvements restants ce mois-ci</span><b class="num">−${fmtA(sum)}</b></div>${nx?`<div class="cci"><span>Prochain · ${esc(nx.f.nom)} · ${dayMonth(nx.d)}</span><b class="num">−${fmtA(nx.f.montant)}</b></div>`:''}</div>`;
   };
   const ep = comptesEp(), cc = S.comptes.filter(c=>c.type==='courant');
   const others = (ep.length>1 && ep.some(c=>c.type!=='courant') ? ep.filter(c=>c.type!=='courant') : []).concat(cc);
   const pref = curKey();
   const slides = others.map(c => c.type==='courant'
-    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmt0(ccSpent(pref))}</span><span>dépensé ce mois-ci</span>${solde(c)<0?'<span class="up-badge dn num" style="margin-left:6px">Solde négatif</span>':''}</div>`, ccInfo(pref))
+    ? card(c.nom||'Compte courant', solde(c), 'acc'+c.id, `<div class="delta"><span class="up-badge dn num">−${fmtA(ccSpent(pref))}</span><span>dépensé ce mois-ci</span>${solde(c)<0?'<span class="up-badge dn num" style="margin-left:6px">Solde négatif</span>':''}</div>`, ccInfo(pref))
     : card(c.nom||'Compte', solde(c), 'acc'+c.id, `<div class="delta"><span>Compte épargne</span></div>`, ''));
   if (!slides.length) return first;
   const all = (cc.length ? slides.filter((_,k)=>others[k].type==='courant').concat([first], slides.filter((_,k)=>others[k].type!=='courant')) : [first].concat(slides)), i = Math.min(railIdx.hrail, all.length-1);
@@ -1759,7 +1768,7 @@ function vRevolut(){
   </section>
 
   <section class="section"><h2>Mes comptes</h2>
-    <div class="rv-accts">${S.comptes.map(c=>`<button class="rv-acct" data-edit-compte="${c.id}"><span class="rv-acct-top"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="rv-chip">${typeLbl[c.type]||''}</span></span><span class="rv-acct-name">${esc(c.nom)}</span><b class="num rv-acct-bal">${fmt0(solde(c))}</b></button>`).join('')}<button class="rv-acct rv-add" data-act="new-compte"><span class="rv-plus">+</span><span>Ajouter un compte</span></button></div>
+    <div class="rv-accts">${S.comptes.map(c=>`<button class="rv-acct" data-edit-compte="${c.id}"><span class="rv-acct-top"><span class="ico">${ico(c.type==='revolut'?'card':c.type==='courant'?'wallet':'bank')}</span><span class="rv-chip">${typeLbl[c.type]||''}</span></span><span class="rv-acct-name">${esc(c.nom)}</span><b class="num rv-acct-bal">${fmtA(solde(c))}</b></button>`).join('')}<button class="rv-acct rv-add" data-act="new-compte"><span class="rv-plus">+</span><span>Ajouter un compte</span></button></div>
   </section>`;
 }
 function rateSentence(){
@@ -2313,14 +2322,14 @@ function quickSheet(mode, preset={}){
   const used = e => e.plafond>0 || S.depenses.some(x=>x.envId===e.id);
   const sel = preset.envId ?? (S.enveloppes.find(used)?.id || '');
   const chip = e => { const r = e.plafond>0 ? e.plafond - spent(e.id,K) : null;
-    return `<button type="button" data-v="${e.id}" aria-pressed="${sel===e.id}">${catIco(e.cat)}<span>${esc(e.nom)}</span>${r!==null?`<small class="${r<0?'neg':''}">${r<0?'dépassé':'reste '+fmt0(r)}</small>`:''}</button>`; };
+    return `<button type="button" data-v="${e.id}" aria-pressed="${sel===e.id}">${catIco(e.cat)}<span>${esc(e.nom)}</span>${r!==null?`<small class="${r<0?'neg':''}">${r<0?'dépassé':'reste '+fmtA(r)}</small>`:''}</button>`; };
   const main = S.enveloppes.filter(used), rest = S.enveloppes.filter(e=>!used(e));
   const openMore = rest.some(e=>e.id===sel);
   const nMain = main.length + 1;
   const envChips = `<div class="chips" ${nMain<=4?`style="grid-template-columns:repeat(${nMain},minmax(0,1fr))"`:''}>${main.map(chip).join('')}<button type="button" data-v="" aria-pressed="${sel===''}">${catIco('autre')}<span>Pas prévue</span><small>hors budget</small></button></div>
     <details class="more" ${openMore?'open':''}><summary><span>Autres enveloppes</span><span class="muted small">${rest.length}</span>${ico('down','chev')}</summary>
     <div class="chips">${rest.map(chip).join('')}<button type="button" data-qnew="1" class="newchip"><span class="ico" style="--kc:var(--accent)">${ico('plus')}</span><span>Nouvelle</span></button></div></details>`;
-  const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" data-v="${k}" aria-pressed="${sel}"><span class="ico" style="--kc:var(--accent)">${ico(isO?'vault':(e.c.type==='courant'?'card':'vault'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmt0(epDispo(k))}</small></button>`; };
+  const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" data-v="${k}" aria-pressed="${sel}"><span class="ico" style="--kc:var(--accent)">${ico(isO?'vault':(e.c.type==='courant'?'card':'vault'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmtA(epDispo(k))}</small></button>`; };
   const epKeys = [...S.comptes.map(c=>'c:'+c.id), ...S.objectifs.map(o=>'o:'+o.id)];
   const vFrom = preset.from || ('c:'+qDefAcc()), vTo = preset.to || epKeys.find(k=>k!==vFrom);
   openSheet('', `
@@ -2331,7 +2340,7 @@ function quickSheet(mode, preset={}){
     <div id="qdep" class="field" ${mode==='dep'?'':'hidden'}><span class="lbl">Enveloppe</span><div id="q_env">${envChips}</div></div>
     <div id="qvir" hidden><div class="field"><span class="lbl">De</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epKeys.map(k=>epChip(k,k===vFrom)).join('')}</div></div>
     <div class="field"><span class="lbl">Vers</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epKeys.map(k=>epChip(k,k===vTo)).join('')}</div></div></div>
-    <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmt0(solde(c))}</small></button>`).join('')}</div></div>
+    <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmtA(solde(c))}</small></button>`).join('')}</div></div>
     <div id="qep" class="field" ${mode==='dep'?'hidden':''}><span class="lbl" id="qobjl">Dans quel coffre ?</span><div class="chips" id="q_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>
     <div class="field"><span class="lbl">Quand ?</span><div class="seg" id="q_when"><button type="button" data-v="0" aria-pressed="true">Aujourd'hui</button><button type="button" data-v="1" aria-pressed="false">Hier</button><button type="button" data-v="x" aria-pressed="false">Autre jour</button></div>
       <input id="q_d" type="date" value="${today()}" aria-label="Date" hidden></div>
@@ -2346,7 +2355,7 @@ function quickSheet(mode, preset={}){
       return guard(a, 0, () => {
       const nd = {id:uid(), date, montant:a, envId, note, cc:true}; S.depenses.push(nd); syncArrondi(nd);
       closeSheet(); buzz(12); const e = S.enveloppes.find(x=>x.id===envId);
-      if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmt0(st.reste)}` : `${e.nom} dépassé de ${fmt0(-st.reste)}`); flashEnv(envId); }
+      if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmtA(st.reste)}` : `${e.nom} dépassé de ${fmtA(-st.reste)}`); flashEnv(envId); }
       else commit('Dépense ajoutée');
       });
     } else if (q==='vir'){
@@ -2355,7 +2364,7 @@ function quickSheet(mode, preset={}){
       if (!fk || !tk || fk===tk) return err('Choisis deux endroits différents.');
       const fd = epDef(fk), td = epDef(tk); if (!(fd.c||fd.o) || !(td.c||td.o)) return err('Choisis les deux côtés du virement.');
       const dispo = epDispo(fk);
-      if (a > dispo+0.004) return err(`Solde insuffisant : il te reste ${fmt(dispo)} sur « ${epNom(fk)} ».`);
+      if (a > dispo+0.004) return err(`Solde insuffisant : il te reste ${fmtA(dispo)} sur « ${epNom(fk)} ».`);
       const sa = epAccOf(fk), da = epAccOf(tk), pe = (sa && da && sa.id!==da.id) ? plafondErr(da, a) : '';
       if (pe) return err(pe);
       const date = qDate(), note = val('q_n').trim();
@@ -2368,7 +2377,7 @@ function quickSheet(mode, preset={}){
       const date = qDate(), note = val('q_n').trim(), accId = pressed('q_acc') || qDefAcc(), isCc = (S.comptes.find(c=>c.id===accId)||{}).type==='courant', objId = isCc ? null : (pressed('q_obj')||null);
       const accO = S.comptes.find(c=>c.id===accId), oo = objId ? S.objectifs.find(x=>x.id===objId) : null;
       if (q==='ret'){ const dispo = isCc ? Math.max(0,solde(accO)) : (oo ? Math.max(0,epargneObj(oo)) : Math.max(0,libre(accO)));
-        if (a > dispo+0.004) return err(isCc ? `Solde insuffisant : il y a ${fmt(dispo)} sur ce compte.` : oo ? `Pas assez dans le coffre « ${oo.nom} » : ${fmt(dispo)} disponible.` : `Pas assez de libre : ${fmt(dispo)} disponible hors coffres. Choisis un coffre ou fais un virement.`); }
+        if (a > dispo+0.004) return err(isCc ? `Solde insuffisant : il y a ${fmtA(dispo)} sur ce compte.` : oo ? `Pas assez dans le coffre « ${oo.nom} » : ${fmtA(dispo)} disponible.` : `Pas assez de libre : ${fmtA(dispo)} disponible hors coffres. Choisis un coffre ou fais un virement.`); }
       else { const pe = plafondErr(accO, a); if (pe) return err(pe); }
       return guard(0, (q==='ret' && !isCc)?a:0, () => {
       const before = new Set(S.objectifs.filter(o=>epargneObj(o)>=o.cible).map(o=>o.id));
@@ -2419,27 +2428,27 @@ function qHint(){
   qSync(); const ol = document.getElementById('qobjl'); if (ol) ol.textContent = q==='ret' ? 'Depuis quel coffre ?' : 'Dans quel coffre ?';
   if (q==='dep'){
     const e = S.enveloppes.find(x=>x.id===pressed('q_env'));
-    if (e && e.plafond>0){ const r = e.plafond - spent(e.id, curKey()) - a; h.innerHTML = r>=0 ? `Il restera <b>${fmt(r)}</b> dans ${esc(e.nom)}` : `<span style="color:var(--bad)">Dépasse ${esc(e.nom)} de ${fmt(-r)}</span>`; }
+    if (e && e.plafond>0){ const r = e.plafond - spent(e.id, curKey()) - a; h.innerHTML = r>=0 ? `Il restera <b>${fmtA(r)}</b> dans ${esc(e.nom)}` : `<span style="color:var(--bad)">Dépasse ${esc(e.nom)} de ${fmtA(-r)}</span>`; }
     else h.textContent = '';
-    const cc = ccAcc(); if (cc && a>0 && solde(cc)-a<0) h.innerHTML += `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmt0(solde(cc)-a)}</span>`;
+    const cc = ccAcc(); if (cc && a>0 && solde(cc)-a<0) h.innerHTML += `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(solde(cc)-a)}</span>`;
   } else if (q==='vir'){
     const fk = pressed('q_from'), tk = pressed('q_to');
     if (a>0 && fk && tk && fk!==tk){
       const dispo = epDispo(fk);
-      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmt0(dispo)} disponible</span>` : `${esc(epNom(fk))} : <b>${fmt(dispo-a)}</b> · ${esc(epNom(tk))} : <b>${fmt(epDispo(tk)+a)}</b>`;
+      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(dispo)} disponible</span>` : `${esc(epNom(fk))} : <b>${fmtA(dispo-a)}</b> · ${esc(epNom(tk))} : <b>${fmtA(epDispo(tk)+a)}</b>`;
     } else h.textContent = '';
   } else if (((S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()))||{}).type)==='courant'){
     const c = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc())), after = solde(c) + (q==='ret'?-a:a);
-    h.innerHTML = a>0 ? (after<0 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmt0(Math.max(0,solde(c)))} disponible</span>` : `${esc(c.nom||'Compte courant')} passera à <b>${fmt(after)}</b>`) : '';
+    h.innerHTML = a>0 ? (after<0 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(Math.max(0,solde(c)))} disponible</span>` : `${esc(c.nom||'Compte courant')} passera à <b>${fmtA(after)}</b>`) : '';
   } else {
     const acc = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc())), o = S.objectifs.find(x=>x.id===pressed('q_obj')), sign = q==='ret'?-1:1;
     if (!(a>0)) h.textContent = '';
     else if (q==='ret'){
       const dispo = o ? Math.max(0,epargneObj(o)) : Math.max(0,libre(acc));
-      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">${o?'Pas assez dans ce coffre':'Pas assez de libre'} : ${fmt0(dispo)} disponible</span>` : (o ? `${esc(o.nom)} passera à <b>${fmt0(dispo-a)}</b>` : `Libre : <b>${fmt0(dispo-a)}</b>`);
+      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">${o?'Pas assez dans ce coffre':'Pas assez de libre'} : ${fmtA(dispo)} disponible</span>` : (o ? `${esc(o.nom)} passera à <b>${fmtA(dispo-a)}</b>` : `Libre : <b>${fmtA(dispo-a)}</b>`);
     } else {
       const pe = plafondErr(acc, a), after = o ? epargneObj(o)+a : 0;
-      h.innerHTML = pe ? `<span style="color:var(--bad)">${esc(pe)}</span>` : (o ? `${esc(o.nom)} passera à <b>${fmt0(after)}</b> (${Math.max(0,Math.min(100,Math.round(after/o.cible*100)))} %)` : '');
+      h.innerHTML = pe ? `<span style="color:var(--bad)">${esc(pe)}</span>` : (o ? `${esc(o.nom)} passera à <b>${fmtA(after)}</b> (${Math.max(0,Math.min(100,Math.round(after/o.cible*100)))} %)` : '');
     }
   }
 }
@@ -2456,7 +2465,7 @@ function countUps(){
     const from = shown[k] ?? to; shown[k] = to;
     if (reduced || Math.abs(from-to) < 0.5) return;
     const t0 = performance.now(), dur = from===0 ? 1100 : 700;
-    const step = now => { if (!el.isConnected) return; const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4); el.innerHTML = (f===fmt0?fmtI:f)(from+(to-from)*e); if (p<1) requestAnimationFrame(step); else el.innerHTML = f(to); };
+    const step = now => { if (!el.isConnected) return; const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4); el.innerHTML = f(from+(to-from)*e); if (p<1) requestAnimationFrame(step); else el.innerHTML = f(to); };
     requestAnimationFrame(step);
   });
 }
