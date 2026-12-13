@@ -880,6 +880,26 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .rv-add{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:84px}
 .rp-box{padding:14px 16px}.rp-hero{margin-bottom:14px}
 .gbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gbtns .btn{display:flex;align-items:center;justify-content:center;gap:6px}
+
+.panel.bd-sal{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px}
+.bd-inp{display:flex;align-items:baseline;gap:4px;font-family:var(--f-display);font-size:26px;font-weight:700}
+.bd-inp input,.bd-inp input:focus{width:8ch;border:0!important;background:transparent!important;box-shadow:none!important;text-align:right;font:700 26px var(--f-display)!important;font-size:26px!important;color:var(--ink);padding:0!important;height:auto!important;min-width:0;outline:none}
+.bd-sal .label{margin:0}
+.bd-inp span{color:var(--accent)}
+.bd-hero{display:flex;flex-direction:column;gap:10px}
+.bd-big{font-family:var(--f-display);font-size:40px;line-height:1.05;letter-spacing:-.02em;color:var(--good)}.bd-big.neg{color:var(--bad)}
+.bd-stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-3);gap:2px}.bd-stack i{display:block;height:100%}
+.bd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.bd-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:2px;text-align:left;background:var(--surface-2);border:0;border-radius:14px;padding:12px 14px;color:var(--ink);transition:opacity .2s}
+.bd-tile .bd-n{font-size:13px;font-weight:600;color:var(--muted)}.bd-tile b{grid-column:1/-1;font-size:20px;font-weight:700}.bd-tile .bd-p{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.bd-tile.off{opacity:.4}.bd-dot{width:10px;height:10px;border-radius:50%}
+.bd-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;background:transparent;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--accent);font-weight:600;font-size:15px}
+.bd-add b{font-weight:600}
+.bd-min{display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;color:var(--ink);border:0}
+.bd-min-top{display:flex;align-items:center;justify-content:space-between}
+.bd-min-big{display:flex;align-items:baseline;gap:8px}.bd-min-big b{font-family:var(--f-display);font-size:34px;letter-spacing:-.02em}.bd-min-big span{color:var(--muted);font-size:15px}
+.bd-min-note{font-size:14px;font-weight:600}
+.bud-seg{margin-top:4px}
 </style>
 
 <div id="scroll">
@@ -1362,24 +1382,15 @@ function minimumSheet(){
   }, S.minimum ? () => { delete S.minimum; closeSheet(); commit('Minimum désactivé'); } : null);
 }
 function minCard(){
-  if (!minOn()) return `<button class="bilan-cta" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><span class="grow"><b>Fixer une épargne minimum</b><span class="small muted">Socle te prévient si une dépense hors budget la menace</span></span>${ico('right','chev')}</button>`;
-  const m = S.minimum.montant, p = epargneMois();
-  if (p===null) return `<button class="panel min-card" data-act="minimum"><span class="label">Épargne minimum · ${esc(S.minimum.nom||'Mon projet')}</span><span class="small muted">Saisis ton salaire du mois dans l'onglet Budget pour que Socle surveille tes ${fmt0(m)}.</span></button>`;
-  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = epargneDetail() || {R:0,F:0,env:0,autres:0};
-  const ln = (t,v,strong,neg) => `<span class="min-ln${strong?' strong':''}"><span>${t}</span><b class="num">${neg?'− ':''}${fmt0(v)}</b></span>`;
-  return `<button class="panel min-card" data-act="minimum">
-    <span class="sec-head" style="width:100%"><span class="label">Épargne minimum · ${esc(S.minimum.nom||'Mon projet')}</span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Pas atteint'}</span></span>
-    <span class="min-calc">
-      ${ln('Salaire du mois',d.R)}
-      ${ln('Prélèvements fixes',d.F,false,true)}
-      ${ln('Enveloppes',d.env,false,true)}
-      ${d.autres>0.5?ln('Autres dépenses',d.autres,false,true):''}
-      <span class="min-sep"></span>
-      <span class="min-ln strong"><span>${p>=0?'Tu peux épargner':'Il te reste'}</span><b class="num" style="${p<0?'color:var(--bad)':''}">${p<0?'− ':''}${fmt0(Math.abs(p))}</b></span>
-    </span>
-    <span class="min-calc">${ln('Ton minimum',m)}</span>
+  if (!minOn()) return `<button class="bd-add" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><b>Fixer une épargne minimum</b></button>`;
+  const m = S.minimum.montant, p = epargneMois(), nom = esc(S.minimum.nom||'Mon projet');
+  if (p===null) return `<button class="panel bd-min" data-act="minimum"><span class="bd-min-top"><span class="label">${nom}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire du mois</span></button>`;
+  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m;
+  return `<button class="panel bd-min" data-act="minimum">
+    <span class="bd-min-top"><span class="label">${nom}</span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Pas atteint'}</span></span>
+    <span class="bd-min-big"><b class="num" style="${p<0?'color:var(--bad)':''}">${p<0?'− ':''}${fmt0(Math.abs(p))}</b><span>sur ${fmt0(m)}</span></span>
     <span class="bar" style="--gc:var(${ok?'--good':'--bad'})"><i style="width:${(r*100).toFixed(1)}%"></i></span>
-    <span class="min-note ${ok?'muted':''}">${ok?`C'est bon : il te reste <b style="color:var(--ink)">${fmt0(marge)}</b> de marge pour les imprévus.`:`Il manque <b style="color:var(--bad)">${fmt0(-marge)}</b> pour atteindre ton minimum. Baisse une enveloppe ou un prélèvement.`}</span>
+    <span class="bd-min-note num" style="color:var(${ok?'--good':'--bad'})">${ok?`+ ${fmt0(marge)} de marge`:`Il manque ${fmt0(-marge)}`}</span>
   </button>`;
 }
 
@@ -1458,7 +1469,6 @@ function vAccueil(){
   return `
   ${heroRail(tot, cur, ks)}
   ${monthRail(K)}
-  ${minCard()}
   ${(S.prevus||[]).length?`<section class="section"><div class="sec-head"><h2>Achats prévus</h2><button class="link" data-tab="plan">Tout voir</button></div><div class="list">${[...S.prevus].sort((a,b)=>a.mois.localeCompare(b.mois)).slice(0,2).map(prevuRow).join('')}</div></section>`:''}
   ${envs.length?`<section class="section">
     <div class="sec-head"><h2>Mes enveloppes</h2><button class="link" data-tab="plan">Tout voir</button></div>
@@ -1585,41 +1595,37 @@ function vPlan(){
   return `
   <div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>
 
-  <section class="panel" aria-label="Résumé du mois">
-    <div class="field"><label for="revenu">Salaire reçu en ${monthName(K,{month:'long'})}</label><input id="revenu" inputmode="decimal" value="${saisi?S.revenus[K]:''}" placeholder="${pl.R>0?'Estimé : '+fmt0(pl.R):'Ex. 1450'}">
-      <span class="small muted">${saisi ? (moy?`Moyenne des derniers mois : ${fmt0(moy)}`:'Ton salaire change ? Saisis-le chaque mois.') : (pl.R>0?`Pas encore saisi : j'utilise ${moy?'ta moyenne':'ton dernier salaire'} (${fmt0(pl.R)}).`:'Saisis ce que tu as touché ce mois-ci.')}</span></div>
-    ${saisi && moy && S.revenus[K] < moy*0.92 ? `<div class="alert-line">${ico('alert')}<span>Ce mois-ci tu touches <b>${fmt0(moy-S.revenus[K])} de moins</b> que d'habitude. Pour rester à l'équilibre, baisse tes enveloppes d'autant${pl.libre<0?' (ton plan est dans le rouge)':''}.</span></div>` : ''}
-    <div class="plan-list num">
-      ${(()=>{
-        const off = S.planOff || {};
-        const rows = [['F','Prélèvements fixes',pl.F,'--k3'],['E','Enveloppes',pl.E,'--k2'],...(pl.Pv>0?[['Pv','Achats prévus',pl.Pv,'--k4']]:[]),['A','Épargne automatique',pl.A,'--k1']];
-        const kept = rows.filter(r=>!off[r[0]] && r[2]>0), total = kept.reduce((t,r)=>t+r[2],0), libre = pl.R-total;
-        const pct = v => pl.R>0 ? Math.min(100, Math.max(0,v/pl.R*100)) : 0;
-        const line = ([k,n,v,c]) => { const o = !!off[k], p = pct(v); return `<button type="button" class="pl-row pl-tap ${o?'off':''}" data-act="plan-toggle" data-pk="${k}" aria-pressed="${!o}" aria-label="${n} : ${o?'non compté':'compté'}. Toucher pour ${o?'le compter':'ne plus le compter'}">
-          <div class="pl-hd"><span class="pl-chk" aria-hidden="true"></span><span class="pl-name">${n}</span><span class="pl-pct">${pl.R>0&&!o?Math.round(p)+' %':(o?'non compté':'')}</span><span class="amt">−${fmt0(v)}</span></div>
-          <div class="pl-track"><i style="width:${o?0:p.toFixed(1)}%;background:var(${c})"></i></div>
-        </button>`; };
-        return rows.map(line).join('') + `
-        <div class="pl-row total">
-          <div class="pl-hd"><span class="pl-name">Total</span><span class="pl-pct">${pl.R>0?Math.round(pct(total))+' %':''}</span><span class="amt">−${fmt0(total)}</span></div>
-        </div>
-        <div class="pl-row total last">
-          <div class="pl-hd"><span class="pl-name">Il me reste</span><span class="pl-pct">${pl.R>0?Math.round(pct(libre))+' %':''}</span><span class="amt ${libre<0?'neg':'pos'}" data-n="${libre}" data-f="eur0" data-k="libre">${fmt0(libre)}</span></div>
-          <div class="pl-track"><i style="width:${pct(libre).toFixed(1)}%;background:var(${libre<0?'--bad':'--good'})"></i></div>
-        </div>
-        ${Object.values(off).some(Boolean)?'<p class="small muted pl-hint">Les lignes grisées ne sont pas comptées dans le total ni dans « Il me reste ». Touche une ligne pour la remettre.</p>':'<p class="small muted pl-hint">Astuce : touche une ligne pour la retirer du calcul.</p>'}`;
-      })()}
-    </div>
+  <section class="section">
+    <div class="panel bd-sal"><label for="revenu" class="label">Salaire reçu</label><span class="bd-inp"><input id="revenu" inputmode="decimal" value="${saisi?S.revenus[K]:''}" placeholder="${pl.R>0?fmt0(pl.R).replace(/\s?€/,''):'0'}" aria-label="Salaire reçu en ${monthName(K,{month:'long'})}"><span>€</span></span></div>
+    ${saisi && moy && S.revenus[K] < moy*0.92 ? `<div class="alert-line">${ico('alert')}<span>Tu touches <b>${fmt0(moy-S.revenus[K])} de moins</b> que d'habitude${pl.libre<0?' : ton plan est dans le rouge':''}.</span></div>` : ''}
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>Ce mois-ci</h2></div>
+    ${(()=>{
+      const off = S.planOff || {};
+      const rows = [['F','Prélèvements',pl.F,'--k3','repeat'],['E','Enveloppes',pl.E,'--k2','wallet'],...(pl.Pv>0?[['Pv','Achats prévus',pl.Pv,'--k4','cart']]:[]),['A','Épargne auto',pl.A,'--k1','vault']];
+      const kept = rows.filter(r=>!off[r[0]] && r[2]>0), total = kept.reduce((t,r)=>t+r[2],0), libre = pl.R-total;
+      const pct = v => pl.R>0 ? Math.min(100, Math.max(0,v/pl.R*100)) : 0;
+      const tile = ([k,n,v,c,i]) => { const o = !!off[k]; return `<button type="button" class="bd-tile${o?' off':''}" data-act="plan-toggle" data-pk="${k}" aria-pressed="${!o}" aria-label="${n}"><span class="bd-dot" style="background:var(${c})"></span><span class="bd-n">${n}</span><b class="num">−${fmt0(v)}</b><span class="bd-p num">${o?'ignoré':(pl.R>0?Math.round(pct(v))+' %':'')}</span></button>`; };
+      return `<div class="panel bd-hero">
+        <span class="label">Il me reste</span>
+        <b class="bd-big num ${libre<0?'neg':''}" data-n="${libre}" data-f="eur0" data-k="libre">${fmt0(libre)}</b>
+        <div class="bd-stack">${kept.map(([k,n,v,c])=>`<i style="width:${pct(v).toFixed(2)}%;background:var(${c})"></i>`).join('')}</div>
+        <div class="bd-tiles">${rows.filter(r=>r[2]>0.004).map(tile).join('')}</div>
+      </div>`;
+    })()}
   </section>
 
   ${isCur?bilanCta():''}
-  <button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b><span class="small muted">Enveloppes tenues, dépenses et épargne du mois</span></span>${ico('right','chev')}</button>
+  <button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b></span>${ico('right','chev')}</button>
+
+  <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard()}</section>
 
   <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus'],['dep','Dépenses']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
 
   ${bt==='env'?`<section class="section">
     <div class="sec-head"><h2>Enveloppes</h2><button class="link" data-act="new-env">+ Ajouter</button></div>
-    <p class="small muted">Ce que tu t'autorises à dépenser chaque mois.</p>
     ${(()=>{ const main = S.enveloppes.filter(e=>e.plafond>0), rest = S.enveloppes.filter(e=>!(e.plafond>0));
       const restSpent = rest.reduce((t,e)=>t+spent(e.id,K),0) + ho;
       return `<div class="list">${main.map(e=>envRow(e,K)).join('') || '<div class="empty">Touche une enveloppe ci-dessous pour lui donner un plafond.</div>'}
@@ -1629,19 +1635,16 @@ function vPlan(){
 
   ${bt==='prev'?`<section class="section">
     <div class="sec-head"><h2>Achats prévus</h2><button class="link" data-act="new-prevu">+ Ajouter</button></div>
-    <p class="small muted">Un écran, des pneus, un voyage… Socle met de côté un peu chaque mois.</p>
     <div class="list">${[...(S.prevus||[])].sort((a,b)=>a.mois.localeCompare(b.mois)).map(prevuRow).join('') || '<div class="empty">Rien de prévu pour l\'instant.</div>'}</div>
   </section>`:''}
 
   ${bt==='fix'?`<section class="section">
     <div class="sec-head"><h2>Prélèvements</h2><button class="link" data-act="new-fixe">+ Ajouter</button></div>
-    <p class="small muted">Ce qui part tout seul : assurance, salle de sport, forfait…</p>
     <div class="list">${fx.map(f=>fixeRow(f,K)).join('') || '<div class="empty">Aucun prélèvement pour l\'instant.</div>'}</div>
   </section>`:''}
 
   ${bt==='dep'?`${donut(K)}<section class="section">
-    <div class="sec-head"><h2>Dépenses</h2><button class="link" data-act="import-csv">${ico('upload')} Importer</button></div>
-    <p class="small muted num">${fmt0(spentMonth(K))} dépensés ce mois, hors prélèvements.</p>
+    <div class="sec-head"><h2>Dépenses</h2><span class="pill num">${fmt0(spentMonth(K))}</span><button class="link" data-act="import-csv">${ico('upload')} Importer</button></div>
     <div class="list">${dep.slice(0,8).map(depRow).join('') || '<div class="empty">Touche + après chaque achat pour le noter.</div>'}</div>
     ${dep.length>8?`<button class="btn ghost sm" data-act="all-dep">Voir les ${dep.length} dépenses</button>`:''}
   </section>`:''}`;
