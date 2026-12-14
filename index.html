@@ -965,6 +965,15 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .chips button.epc[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--kc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
 .chips button.epc[aria-pressed=true]>span:nth-child(2){color:var(--ink)}
 .epc-sep{grid-column:1/-1;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+/* ---- v56 : puces de virement compactes */
+#q_from,#q_to{gap:6px}
+.chips button.epc{flex-direction:row!important;align-items:center;justify-content:flex-start;text-align:left;gap:9px!important;padding:7px 28px 7px 8px!important;min-height:0;display:grid!important;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:9px;row-gap:0}
+.chips button.epc .ico{grid-row:1/3;width:30px!important;height:30px!important;border-radius:10px!important}
+.chips button.epc .ico svg{width:16px!important;height:16px!important}
+.chips button.epc>span:nth-child(2){font-size:13px;align-self:end;text-align:left}
+.chips button.epc small{margin:0!important;font-size:11.5px!important;align-self:start;text-align:left}
+.chips button.epc[aria-pressed=true]::after{top:50%;right:7px;transform:translateY(-50%);width:18px;height:18px;font-size:11px}
 </style>
 
 <div id="scroll">
@@ -2462,7 +2471,7 @@ function quickSheet(mode, preset={}){
     <div class="chips">${rest.map(chip).join('')}<button type="button" data-qnew="1" class="newchip"><span class="ico" style="--kc:var(--accent)">${ico('plus')}</span><span>Nouvelle</span></button></div></details>`;
   const epCol = k => { const e = epDef(k); return e.o ? `var(${COLORS[e.o.couleur%COLORS.length]})` : (e.c.type==='courant' ? 'var(--k3)' : 'var(--k1)'); };
   const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" class="epc" data-v="${k}" aria-pressed="${sel}" style="--kc:${epCol(k)}"><span class="ico">${ico(isO?'vault':(e.c.type==='courant'?'card':'wallet'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmtA(epDispo(k))}</small></button>`; };
-  const epGrid = sel => S.comptes.map(c=>epChip('c:'+c.id,'c:'+c.id===sel)).join('') + (S.objectifs.length ? `<span class="epc-sep">Coffres</span>` + S.objectifs.map(o=>epChip('o:'+o.id,'o:'+o.id===sel)).join('') : '');
+  const epGrid = sel => S.comptes.map(c=>epChip('c:'+c.id,'c:'+c.id===sel)).join('') + S.objectifs.map(o=>epChip('o:'+o.id,'o:'+o.id===sel)).join('');
   const epKeys = [...S.comptes.map(c=>'c:'+c.id), ...S.objectifs.map(o=>'o:'+o.id)];
   const vFrom = preset.from || ('c:'+qDefAcc()), vTo = preset.to || epKeys.find(k=>k!==vFrom);
   openSheet('', `
