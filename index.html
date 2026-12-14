@@ -584,8 +584,7 @@ nav.tabs{bottom:var(--lift)!important}
 /* iOS 26 floute le contenu sous la barre d'état : on empêche tout contenu d'y passer */
 :root{--topcut:env(safe-area-inset-top, 0px)}
 html{background:var(--bg)}
-body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--topcut);background:var(--bg);z-index:60;pointer-events:none}
-#scroll{top:var(--topcut)!important;padding-top:10px!important}
+#scroll{top:0!important;padding-top:calc(14px + env(safe-area-inset-top, 0px))!important}
 .tabs-in{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 nav.tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:240px;background:var(--surface)}
 
@@ -1012,7 +1011,6 @@ nav.tabs button[aria-current=page] svg{animation:tabpop .45s cubic-bezier(.2,1.6
 .icon-btn:active{transform:scale(.92)}
 
 /* ---- v59 : zone de flou iOS en haut */
-#scroll{padding-top:40px!important}
 #scroll::before{content:none!important}
 </style>
 
