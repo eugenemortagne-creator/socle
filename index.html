@@ -998,6 +998,18 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 nav.tabs button[aria-current=page] svg{animation:tabpop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tabpop{0%{transform:scale(.7) translateY(3px)}100%{transform:none}}
 .section>.sec-head h2{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--accent) 70%,var(--ink)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* ---- v58 : en-tête */
+.top{position:relative;align-items:flex-end;padding:8px 0 4px}
+.top .hello{gap:0}
+.top .hello span{font-size:12.5px!important;font-weight:700!important;letter-spacing:.06em;text-transform:uppercase!important;color:var(--accent)!important}
+.top .hello h1,#title{font-size:30px!important;line-height:1.1;letter-spacing:-.02em}
+.top-r{gap:8px}
+.top-r .sync{display:none!important}
+.icon-btn{width:44px!important;height:44px!important;border-radius:15px!important;border:0!important;background:var(--surface)!important;box-shadow:0 1px 0 var(--line),0 8px 18px -12px rgba(0,0,0,.35)!important;position:relative}
+.icon-btn svg{width:21px;height:21px}
+#toolsBtn::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--k1);box-shadow:0 0 0 2px var(--surface)}
+.icon-btn:active{transform:scale(.92)}
 </style>
 
 <div id="scroll">
@@ -1553,7 +1565,7 @@ function render(enter){
   const eb = document.getElementById('eyeBtn'); eb.innerHTML = ico(discret?'eyeoff':'eye'); eb.setAttribute('aria-label', discret?'Afficher les montants':'Masquer les montants'); eb.setAttribute('aria-pressed', discret); document.documentElement.classList.toggle('discret', discret); tab==='outils' ? tb.setAttribute('aria-current','page') : tb.removeAttribute('aria-current');
   const h = new Date().getHours(), date = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('sub').textContent = date.charAt(0).toUpperCase()+date.slice(1);
-  document.getElementById('title').textContent = TITLES[tab];
+  document.getElementById('title').textContent = tab==='accueil' ? (h<5?'Bonne nuit 🌙':h<12?'Bonjour ☀️':h<18?'Bon après-midi 👋':'Bonsoir 🌙') : TITLES[tab];
   const banner = S.example ? `<div class="example"><p><b>Données d'exemple.</b> Explore, puis démarre avec tes vrais chiffres.</p><button class="btn sm" data-act="start">Commencer</button></div>` : '';
   view.innerHTML = banner + ({accueil:vAccueil, plan:vPlan, coffres:vCoffres, revolut:vRevolut, outils:vOutils}[tab])();
   if (tab==='outils' && outil==='simu') drawSim();
