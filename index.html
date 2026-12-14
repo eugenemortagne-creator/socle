@@ -974,6 +974,30 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .chips button.epc>span:nth-child(2){font-size:13px;align-self:end;text-align:left}
 .chips button.epc small{margin:0!important;font-size:11.5px!important;align-self:start;text-align:left}
 .chips button.epc[aria-pressed=true]::after{top:50%;right:7px;transform:translateY(-50%);width:18px;height:18px;font-size:11px}
+
+/* ---- v57 : réservoirs, couleurs, accueil animé */
+:root{--k8:#E0558A}
+.tank{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 14%,var(--surface-3));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--cc) 55%,transparent)}
+.tank.big{width:66px;height:66px}
+.tank i{position:absolute;left:-50%;width:200%;height:200%;top:calc(100% - var(--p)*1%);background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 80%,#fff),var(--cc));border-radius:40%;animation:tankwave 7s linear infinite;opacity:.9;transition:top 1s cubic-bezier(.2,.8,.2,1)}
+.tank[style*="--p:0;"] i,.tank[style="--p:0"] i{display:none}
+.tank b{position:relative;z-index:1;font-size:20px;line-height:1;display:grid;place-items:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));color:#fff}
+.tank.big b{font-size:30px}.tank b svg{width:20px;height:20px;color:var(--cc)}.tank.big b svg{width:28px;height:28px}
+@keyframes tankwave{to{transform:rotate(360deg)}}
+.cf-card{background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 15%,var(--surface)) 0%,var(--surface) 62%)}
+.cf-card::before{width:5px}
+.cf-card:active,.vault-mini:active{transform:scale(.985);transition:transform .12s}
+.swatches.emo{gap:8px}.swatches.emo button{width:42px;height:42px;border-radius:14px;border:0;background:var(--surface-2)!important;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:none}
+.swatches.emo button svg{width:20px;height:20px;color:var(--muted)}
+.swatches.emo button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)!important}
+@keyframes herogrid{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes heroglow{0%,100%{transform:translate(0,0) scale(1);opacity:.55}50%{transform:translate(-18px,14px) scale(1.15);opacity:.85}}
+.hero.acard{background:linear-gradient(120deg,#0c1626 0%,color-mix(in srgb,var(--ha) 42%,#0c1626) 45%,#0c1626 100%)!important;background-size:260% 260%!important;animation:herogrid 14s ease-in-out infinite;overflow:hidden}
+.hero.acard::after{content:"";display:block!important;position:absolute;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ha) 70%,transparent),transparent 68%);filter:blur(6px);animation:heroglow 9s ease-in-out infinite!important;z-index:0;pointer-events:none;left:auto;bottom:auto}
+.hero.acard>*{position:relative;z-index:1}
+nav.tabs button[aria-current=page] svg{animation:tabpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tabpop{0%{transform:scale(.7) translateY(3px)}100%{transform:none}}
+.section>.sec-head h2{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--accent) 70%,var(--ink)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 </style>
 
 <div id="scroll">
@@ -1108,7 +1132,9 @@ function addPack(d){
 }
 const cat = k => CATS[k] || CATS.autre;
 const catIco = k => `<span class="ico" style="--kc:var(${cat(k).k})">${ico(cat(k).i)}</span>`;
-const COLORS = ['--k1','--k2','--k3','--k4','--k5'];
+const COLORS = ['--k1','--k2','--k3','--k4','--k5','--k6','--k7'];
+const EMOJIS = ['🏍️','🚗','✈️','🏠','🎓','💍','🎮','💻','📱','🎧','🏖️','🎁','🛡️','🐶','👟','📷','🏋️','🎸','🛠️','💰','🌴','🍕','🎉','⭐'];
+const tank = (o, p, big) => `<span class="tank${big?' big':''}" style="--p:${Math.round(Math.max(0,Math.min(1,p))*100)}"><i></i><b>${o.emoji ? esc(o.emoji) : ico('vault')}</b></span>`;
 const FREQ = {mois:{n:'Chaque mois',d:1},trimestre:{n:'Chaque trimestre',d:3},an:{n:'Chaque année',d:12}};
 
 const eur = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
@@ -1502,7 +1528,14 @@ async function restoreSnap(day){
   openSheet('Restaurer cette copie ?', `<p>Tes données reviendront à l'état du <b>${longDate(day)}</b>. Ce que tu as fait depuis sera perdu.</p>`, () => { try{ applyBackup(JSON.parse(x.data)); }catch(_){ err('Copie illisible.'); } }, null, 'Restaurer');
 }
 (async () => { if (!S.example) return; const l = await snapList(); if (l.length) setTimeout(()=>openSheet('Retrouver tes données', `<p>Une copie automatique du <b>${longDate(l[0].day)}</b> a été trouvée (${l[0].n} opérations).</p>`, () => { try{ applyBackup(JSON.parse(l[0].data)); }catch(_){ err('Copie illisible.'); } }, null, 'Restaurer'), 700); })();
-function commit(msg){ try{ autoRun(); }catch(_){} persist(); render(); if (msg) toast(msg); }
+let reachedSet = null;
+const reachedNow = () => new Set(S.objectifs.filter(o=>o.cible>0 && epargneObj(o)>=o.cible-0.004).map(o=>o.id));
+function commit(msg){ try{ autoRun(); }catch(_){} persist(); render();
+  const now = reachedNow(), fresh = reachedSet ? S.objectifs.filter(o=>now.has(o.id) && !reachedSet.has(o.id)) : [];
+  reachedSet = now;
+  if (fresh.length){ toast(`${fresh[0].emoji||'🎉'} Coffre « ${fresh[0].nom} » atteint !`); setTimeout(()=>{ try{ confetti(160); }catch(_){} }, 300); buzz(40); }
+  else if (msg) toast(msg); }
+reachedSet = reachedNow();
 async function flush(){ writeLocal(); }
 async function initCloud(){ setSync('ok','Sur ce téléphone'); }
 
@@ -1682,7 +1715,7 @@ function ring(p, col, size=52){
 }
 function vaultMini(o){
   const g = goalStatus(o), col = `var(${COLORS[o.couleur%COLORS.length]})`;
-  return `<button class="vault-mini vm" style="--cc:${col}" data-edit-goal="${o.id}"><span class="vm-top"><span class="cf-ico">${ico('vault')}</span><span class="vm-pct num">${Math.round(g.p*100)} %</span></span><span class="vm-t"><span class="t">${esc(o.nom)}</span><span class="num"><b>${fmt0(g.done)}</b> <span class="muted small">/ ${fmt0(o.cible)}</span></span></span><span class="cf-bar"><i style="width:${(g.p*100).toFixed(1)}%"></i></span></button>`;
+  return `<button class="vault-mini vm" style="--cc:${col}" data-edit-goal="${o.id}"><span class="vm-top">${tank(o, g.p)}<span class="vm-pct num">${Math.round(g.p*100)} %</span></span><span class="vm-t"><span class="t">${esc(o.nom)}</span><span class="num"><b>${fmt0(g.done)}</b> <span class="muted small">/ ${fmt0(o.cible)}</span></span></span><span class="cf-bar"><i style="width:${(g.p*100).toFixed(1)}%"></i></span></button>`;
 }
 function insights(couv, taux){
   const out = [], add = (i, c, t) => out.push(`<div class="insight"><span class="ico" style="--kc:var(${c})">${ico(i)}</span><p>${t}</p></div>`);
@@ -1816,7 +1849,7 @@ function vaultCard(o){
   const foot = g.reste<=0 ? 'Objectif atteint' : g.mois>0 ? `<b class="num">${fmt0(g.parMois)}</b> / mois · ${longDate(o.date)}` : `Il manque <b class="num">${fmt0(g.reste)}</b>`;
   return `<div class="cf-card" style="--cc:${col}">
     <button class="cf-main" data-edit-goal="${o.id}" aria-label="${esc(o.nom)}">
-      <span class="cf-top"><span class="cf-ico">${ico('vault')}</span><span class="grow"><span class="cf-name">${esc(o.nom)}</span><span class="cf-amt num"><b>${fmt0(g.done)}</b> <span class="muted">sur ${fmt0(o.cible)}</span></span></span><span class="cf-pct num">${Math.round(g.p*100)} %</span></span>
+      <span class="cf-top">${tank(o, g.p, true)}<span class="grow"><span class="cf-name">${esc(o.nom)}</span><span class="cf-amt num"><b>${fmt0(g.done)}</b> <span class="muted">sur ${fmt0(o.cible)}</span></span></span><span class="cf-pct num">${Math.round(g.p*100)} %</span></span>
       <span class="cf-bar"><i style="width:${(g.p*100).toFixed(1)}%"></i></span>
     </button>
     <span class="cf-foot"><span class="cf-foot-t small muted">${foot}</span><span class="pill ${st[0]}">${st[1]}</span><button class="cf-add" data-act="goal-in" data-goal="${o.id}" aria-label="Alimenter ${esc(o.nom)}">${ico('plus')}</button></span>
@@ -2716,11 +2749,12 @@ function goalSheet(o){
     <div class="grid2"><div class="field"><label for="g_c">Montant visé</label><input id="g_c" inputmode="decimal" value="${o.cible}"></div>
     <div class="field"><label for="g_d">Pour le</label><input id="g_d" type="date" value="${o.date}"></div></div>
     ${o.initial>0?`<div class="field"><label for="g_i">Déjà dans le coffre</label><input id="g_i" inputmode="decimal" value="${o.initial||''}" placeholder="0"></div>`:''}
+    <div class="field"><span class="lbl">Emoji</span><div class="swatches emo" id="g_emo"><button type="button" data-v="" aria-pressed="${!o.emoji}" aria-label="Aucun">${ico('vault')}</button>${EMOJIS.map(e=>`<button type="button" data-v="${e}" aria-pressed="${o.emoji===e}">${e}</button>`).join('')}</div></div>
     <div class="field"><span class="lbl">Couleur</span><div class="swatches" id="sw">${COLORS.map((c,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===o.couleur}" aria-label="Couleur ${i+1}" style="background:var(${c})"></button>`).join('')}</div></div>`,
   () => {
     const nom = val('g_n').trim(), cible = num(val('g_c')), date = val('g_d');
     if (!nom) return err('Donne un nom à ton coffre.'); if (cible<=0) return err('Indique le montant visé.'); if (!date) return err('Choisis une date limite.');
-    const rec = {id:o.id||uid(), nom, cible, date, initial:document.getElementById('g_i')?num(val('g_i')):(o.initial||0), couleur:+pressed('sw')};
+    const rec = {id:o.id||uid(), nom, cible, date, initial:document.getElementById('g_i')?num(val('g_i')):(o.initial||0), couleur:+pressed('sw'), emoji:pressed('g_emo')||''};
     if (isNew) S.objectifs.push(rec); else Object.assign(S.objectifs.find(x=>x.id===o.id), rec);
     closeSheet(); commit(isNew?'Coffre créé':'Coffre mis à jour');
   }, isNew?null:() => { S.objectifs = S.objectifs.filter(x=>x.id!==o.id); S.mouvements.forEach(m=>{ if(m.objId===o.id) m.objId=null; }); closeSheet(); commit('Coffre supprimé'); });
