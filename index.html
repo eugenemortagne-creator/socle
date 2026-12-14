@@ -957,6 +957,14 @@ html.boot #scroll,html.boot nav.tabs{visibility:hidden}
 .bl-hero{display:flex;gap:16px;align-items:center;background:color-mix(in srgb,var(--cc) 10%,var(--surface-2));border-radius:18px;padding:16px}
 .bl-hero .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .bl-envs{display:flex;flex-direction:column;gap:12px}.bl-env{display:flex;flex-direction:column;gap:8px}.bl-env-top{display:flex;align-items:center;gap:10px}.bl-env-top .grow{flex:1;display:flex;flex-direction:column;min-width:0}.bl-env .cf-bar{height:8px}
+
+/* ---- v55 : puces de virement */
+.chips button.epc{position:relative;border:2px solid transparent!important;background:var(--surface-2)!important;opacity:.62;padding:12px 6px}
+.chips button.epc .ico{background:var(--kc)!important;color:#fff!important}
+.chips button.epc[aria-pressed=true]{opacity:1;background:color-mix(in srgb,var(--kc) 18%,var(--surface))!important;border-color:var(--kc)!important;box-shadow:0 6px 16px -8px var(--kc)}
+.chips button.epc[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--kc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.chips button.epc[aria-pressed=true]>span:nth-child(2){color:var(--ink)}
+.epc-sep{grid-column:1/-1;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 </style>
 
 <div id="scroll">
@@ -2452,7 +2460,9 @@ function quickSheet(mode, preset={}){
   const envChips = `<div class="chips" ${nMain<=4?`style="grid-template-columns:repeat(${nMain},minmax(0,1fr))"`:''}>${main.map(chip).join('')}<button type="button" data-v="" aria-pressed="${sel===''}">${catIco('autre')}<span>Pas prévue</span><small>hors budget</small></button></div>
     <details class="more" ${openMore?'open':''}><summary><span>Autres enveloppes</span><span class="muted small">${rest.length}</span>${ico('down','chev')}</summary>
     <div class="chips">${rest.map(chip).join('')}<button type="button" data-qnew="1" class="newchip"><span class="ico" style="--kc:var(--accent)">${ico('plus')}</span><span>Nouvelle</span></button></div></details>`;
-  const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" data-v="${k}" aria-pressed="${sel}"><span class="ico" style="--kc:var(--accent)">${ico(isO?'vault':(e.c.type==='courant'?'card':'vault'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmtA(epDispo(k))}</small></button>`; };
+  const epCol = k => { const e = epDef(k); return e.o ? `var(${COLORS[e.o.couleur%COLORS.length]})` : (e.c.type==='courant' ? 'var(--k3)' : 'var(--k1)'); };
+  const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" class="epc" data-v="${k}" aria-pressed="${sel}" style="--kc:${epCol(k)}"><span class="ico">${ico(isO?'vault':(e.c.type==='courant'?'card':'wallet'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmtA(epDispo(k))}</small></button>`; };
+  const epGrid = sel => S.comptes.map(c=>epChip('c:'+c.id,'c:'+c.id===sel)).join('') + (S.objectifs.length ? `<span class="epc-sep">Coffres</span>` + S.objectifs.map(o=>epChip('o:'+o.id,'o:'+o.id===sel)).join('') : '');
   const epKeys = [...S.comptes.map(c=>'c:'+c.id), ...S.objectifs.map(o=>'o:'+o.id)];
   const vFrom = preset.from || ('c:'+qDefAcc()), vTo = preset.to || epKeys.find(k=>k!==vFrom);
   openSheet('', `
@@ -2461,8 +2471,8 @@ function quickSheet(mode, preset={}){
     <div class="amount" id="qamt" aria-live="polite"><div class="v zero" id="qv">0<span class="cur">€</span></div><div class="hint" id="qhint"></div></div>
     <div class="keys" id="qkeys">${['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button type="button" data-key="${k}" aria-label="${k==='del'?'Effacer':k}">${k==='del'?ico('back'):k}</button>`).join('')}</div>
     <div id="qdep" class="field" ${mode==='dep'?'':'hidden'}><span class="lbl">Enveloppe</span><div id="q_env">${envChips}</div></div>
-    <div id="qvir" hidden><div class="field"><span class="lbl">De</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epKeys.map(k=>epChip(k,k===vFrom)).join('')}</div></div>
-    <div class="field"><span class="lbl">Vers</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epKeys.map(k=>epChip(k,k===vTo)).join('')}</div></div></div>
+    <div id="qvir" hidden><div class="field"><span class="lbl">De</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vFrom)}</div></div>
+    <div class="field"><span class="lbl">Vers</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vTo)}</div></div></div>
     <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmtA(solde(c))}</small></button>`).join('')}</div></div>
     <div id="qep" class="field" ${mode==='dep'?'hidden':''}><span class="lbl" id="qobjl">Dans quel coffre ?</span><div class="chips" id="q_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>
     <div class="field"><span class="lbl">Quand ?</span><div class="seg" id="q_when"><button type="button" data-v="0" aria-pressed="true">Aujourd'hui</button><button type="button" data-v="1" aria-pressed="false">Hier</button><button type="button" data-v="x" aria-pressed="false">Autre jour</button></div>
