@@ -1075,11 +1075,12 @@ button.dp-st:active{transform:scale(.95)}
 .dp-empty .ico{width:54px;height:54px;border-radius:18px}
 .dp-eb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .discret :is(.dp-big,.dp-amt,.dp-st b,.dp-svg,.dp-r b){filter:blur(8px);transition:filter .25s}
-/* barre du bas : 3 onglets | + | 3 onglets, le + reste au centre */
-.tabs-in{grid-template-columns:repeat(7,minmax(0,1fr))!important}
-.tabs button{font-size:10.5px!important;padding-left:0!important;padding-right:0!important}
-#toolsBtn{display:none!important}
-nav.tabs button[data-tab="outils"]::after{content:"";position:absolute;top:2px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:var(--k1);box-shadow:0 0 0 2px var(--surface)}
+/* barre du bas : 5 onglets, le + flotte au centre au-dessus */
+.tabs-in{grid-template-columns:repeat(5,minmax(0,1fr))!important;position:relative}
+.tabs button{font-size:10.5px!important}
+.tabs .plus{position:absolute!important;left:50%!important;top:-74px!important;margin:0!important;width:56px!important;height:56px!important;border-radius:50%!important;transform:translateX(-50%)!important;
+  box-shadow:0 12px 26px -8px color-mix(in srgb,var(--accent) 75%,transparent),0 0 0 4px var(--bg)!important}
+.tabs .plus:active{transform:translateX(-50%) scale(.92)!important}
 </style>
 
 <div id="scroll">
@@ -1624,7 +1625,7 @@ async function initCloud(){ setSync('ok','Sur ce téléphone'); }
 
 /* ---------- Rendu ---------- */
 const view = document.getElementById('view');
-const TABS = [['accueil','Accueil','home'],['plan','Budget','plan'],['depenses','Dépenses','pie'],['+','',''],['coffres','Coffres','vault'],['revolut','Revolut','card'],['outils','Réglages','tools']];
+const TABS = [['accueil','Accueil','home'],['plan','Budget','plan'],['depenses','Dépenses','pie'],['+','',''],['coffres','Coffres','vault'],['revolut','Revolut','card']];
 const TITLES = {accueil:'Socle', plan:'Mon budget', depenses:'Dépenses', coffres:'Mes coffres', revolut:'Revolut', outils:'Réglages'};
 function render(enter){
   const tabsEl = document.getElementById('tabs');
