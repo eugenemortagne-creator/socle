@@ -1084,6 +1084,19 @@ button.dp-st:active{transform:scale(.95)}
 .tabs .plus:active{transform:translateX(-50%) scale(.92)!important}
 html.scrolling .tabs .plus{opacity:0;transform:translateX(-50%) translateY(12px) scale(.8)!important;pointer-events:none}
 .dp-count{margin-right:auto;margin-left:-2px}
+/* ---- v66 : nouveaux réglages */
+html[data-accent="bleu"]:root:root:root{--accent:#3F7BE0;--accent-2:#6E9DF2;--accent-ink:#fff;--accent-soft:rgba(63,123,224,.14);--gold:#3F7BE0}
+html[data-accent="vert"]:root:root:root{--accent:#2E9E6B;--accent-2:#58C18F;--accent-ink:#fff;--accent-soft:rgba(46,158,107,.14);--gold:#2E9E6B}
+html[data-accent="rose"]:root:root:root{--accent:#D6477A;--accent-2:#EE7AA2;--accent-ink:#fff;--accent-soft:rgba(214,71,122,.14);--gold:#D6477A}
+html[data-accent="violet"]:root:root:root{--accent:#7B5CE0;--accent-2:#A38BF0;--accent-ink:#fff;--accent-soft:rgba(123,92,224,.14);--gold:#7B5CE0}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.swc{border:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;gap:6px;padding:4px 0!important;width:auto!important;height:auto!important;color:var(--muted);font-size:12px;font-weight:600;box-shadow:none!important}
+.swc i{flex:none;display:block;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--sw) 60%,#fff),var(--sw));box-shadow:0 6px 14px -6px var(--sw);transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.swc[aria-pressed=true]{color:var(--ink)}
+.swc[aria-pressed=true] i{transform:scale(1.12);box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--sw)}
+html[data-dens="compact"] .row{min-height:52px!important;padding:8px 14px!important}
+html[data-dens="compact"] .dp-cat{padding:10px 14px 11px}
+html[data-dens="compact"] .app{gap:20px!important}
 </style>
 
 <div id="scroll">
@@ -1108,11 +1121,12 @@ html.scrolling .tabs .plus{opacity:0;transform:translateX(-50%) translateY(12px)
 (() => {
 const KEY = 'coffre.v1';
 const PREFS_KEY = KEY + '.prefs';
-const PREFS_DEF = {theme:'auto', text:'normal', motion:false, discretStart:false, backupReminder:true, start:'accueil', quickMode:'dep'};
+const PREFS_DEF = {theme:'auto', text:'normal', motion:false, discretStart:false, backupReminder:true, start:'accueil', quickMode:'dep', accent:'or', dens:'normal', depView:'cat', plusAuto:true, cents:false, alertOn:true, alertSeuil:'85', alertCourant:'0'};
 let prefs = (()=>{ try{ return Object.assign({}, PREFS_DEF, JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')); }catch(_){ return {...PREFS_DEF}; } })();
 function applyPrefs(){
   const r = document.documentElement;
   if (prefs.theme==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', prefs.theme);
+  if (prefs.accent && prefs.accent!=='or') r.setAttribute('data-accent', prefs.accent); else r.removeAttribute('data-accent'); r.setAttribute('data-dens', prefs.dens||'normal');
   r.setAttribute('data-text', prefs.text); r.setAttribute('data-motion', prefs.motion?'reduce':'normal');
   const dark = prefs.theme==='dark' || (prefs.theme==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content', dark ? '#152129' : '#FFFDF8'));
@@ -1226,8 +1240,8 @@ const FREQ = {mois:{n:'Chaque mois',d:1},trimestre:{n:'Chaque trimestre',d:3},an
 
 const eur = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const eur0 = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-const fmt = n => eur.format(Math.abs(n||0)<0.005 ? 0 : n), fmtI = n => eur0.format(Math.round(n||0)), fmt0 = fmtI;
-const fmtA = n => Math.abs(n - Math.round(n)) < 0.005 ? fmt0(n) : fmt(n);
+const fmt = n => eur.format(Math.abs(n||0)<0.005 ? 0 : n), fmtI = n => eur0.format(Math.round(n||0)), fmt0 = n => prefs.cents ? fmtA(n) : fmtI(n);
+const fmtA = n => Math.abs(n - Math.round(n)) < 0.005 ? fmtI(n) : fmt(n);
 const pct = (n,d=1) => (Math.round(n*10**d)/10**d).toLocaleString('fr-FR') + ' %';
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2,10);
@@ -1683,15 +1697,17 @@ document.addEventListener('scroll', e => {
 }, true);
 
 function alertes(){
+  if (prefs.alertOn===false) return [];
   const out = [], K = curKey(), T = today(), days = d => Math.round((new Date(d+'T12:00') - new Date(T+'T12:00'))/864e5);
   const cc = ccAcc();
   if (cc && solde(cc) < 0) out.push({c:'bad', t:'Compte courant en négatif', s:fmtA(solde(cc)), tab:'revolut'});
   if (S.auto && S.auto.programme.actif && S.auto.programme.echec) out.push({c:'bad', t:'Virement programmé en attente', s:'Solde insuffisant', tab:'revolut'});
   S.enveloppes.filter(e=>e.plafond>0).forEach(e=>{ const st = envStatus(e,K);
     if (st.s > e.plafond) out.push({c:'bad', t:`${e.nom} dépassé`, s:'+'+fmt0(st.s-e.plafond), tab:'plan'});
-    else if (st.r >= .85) out.push({c:'warn', t:`${e.nom} presque plein`, s:'reste '+fmt0(e.plafond-st.s), tab:'plan'}); });
+    else if (st.r >= (+prefs.alertSeuil||85)/100) out.push({c:'warn', t:`${e.nom} presque plein`, s:'reste '+fmt0(e.plafond-st.s), tab:'plan'}); });
   const due = S.fixes.filter(f=>(f.freq||'mois')==='mois').map(f=>({f, d:nextDue(f)})).filter(x=>x.d && days(x.d)>=0 && days(x.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));
   due.slice(0,2).forEach(({f,d})=>{ const n = days(d); out.push({c:'info', t:`${f.nom} ${n===0?'aujourd\'hui':n===1?'demain':'dans 2 jours'}`, s:'−'+fmtA(f.montant), tab:'plan'}); });
+  if (cc && +prefs.alertCourant>0 && solde(cc)>=0 && solde(cc) < +prefs.alertCourant) out.push({c:'warn', t:'Compte courant bas', s:fmtA(solde(cc)), tab:'revolut'});
   if (cc){ const left = S.fixes.filter(f=>(f.freq||'mois')==='mois' && monthKey(nextDue(f))===K).reduce((t,f)=>t+f.montant,0);
     if (left>0 && solde(cc) >= 0 && solde(cc) < left) out.push({c:'warn', t:'Courant trop juste pour tes prélèvements', s:'manque '+fmtA(left-solde(cc)), tab:'revolut'}); }
   if (backupDue()) out.push({c:'info', t:'Fais ta sauvegarde', s:'Fichier', act:'backup'});
@@ -1882,7 +1898,7 @@ function vPlan(){
   </section>`:''}`;
 }
 /* ---------- Onglet Dépenses (façon Revolut) ---------- */
-let depPane = 'cat', dpQ = '', dpDay = null;
+let depPane = prefs.depView || 'cat', dpQ = '', dpDay = null;
 const depSlice = d => d.fixeId ? '_fix' : d.prevu ? '_prev' : (d.envId||'_');
 const p2 = n => String(n).padStart(2,'0');
 const isoDay = dt => dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate());
@@ -2289,15 +2305,25 @@ function oReglages(){
   return `
   ${backupDue()?`<button class="bilan-cta" data-act="backup"><span class="ico" style="--kc:var(--k2)">${ico('download')}</span><span class="grow"><b>Fais ta sauvegarde du mois</b><span class="small muted">Un fichier à garder, au cas où</span></span>${ico('right','chev')}</button>`:''}
   <section class="set-group"><span class="label">Apparence</span><div class="list">
-    <div class="set-row set-col"><span class="grow"><b>Thème</b><span class="small muted">Automatique suit le réglage de ton iPhone</span></span>${segPref('theme',[['auto','Auto'],['light','Clair'],['dark','Sombre']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Couleur</b></span><div class="swatches" role="group" aria-label="Couleur de l'appli">${[['or','#C9A15A','Or'],['bleu','#3F7BE0','Bleu'],['vert','#2E9E6B','Vert'],['rose','#D6477A','Rose'],['violet','#7B5CE0','Violet']].map(([v,c,n])=>`<button type="button" class="swc" data-pref="accent" data-pv="${v}" aria-pressed="${prefs.accent===v}" aria-label="${n}" style="--sw:${c}"><i></i><span>${n}</span></button>`).join('')}</div></div>
+    <div class="set-row set-col"><span class="grow"><b>Thème</b></span>${segPref('theme',[['auto','Auto'],['light','Clair'],['dark','Sombre']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Densité des listes</b></span>${segPref('dens',[['normal','Confortable'],['compact','Compacte']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Taille du texte</b></span>${segPref('text',[['normal','Normale'],['grand','Grande']])}</div>
-    <div class="set-row"><span class="grow"><b>Réduire les animations</b><span class="small muted">Pas d'effets de mouvement ni de confettis</span></span>${togPref('motion','Réduire les animations')}</div>
+    <div class="set-row"><span class="grow"><b>Réduire les animations</b></span>${togPref('motion','Réduire les animations')}</div>
   </div></section>
 
   <section class="set-group"><span class="label">Préférences</span><div class="list">
-    <div class="set-row set-col"><span class="grow"><b>Écran d'ouverture</b></span>${segPref('start',[['accueil','Accueil'],['plan','Budget'],['last','Dernier vu']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Écran d'ouverture</b></span>${segPref('start',[['accueil','Accueil'],['plan','Budget'],['depenses','Dépenses'],['last','Dernier']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Dépenses : vue par défaut</b></span>${segPref('depView',[['cat','Catégories'],['ops','Opérations']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Le bouton + s'ouvre sur</b></span>${segPref('quickMode',[['dep','Dépense'],['ep','Ajout']])}</div>
-    <div class="set-row"><span class="grow"><b>Devise et dates</b><span class="small muted">Euro (€), format français</span></span></div>
+    <div class="set-row"><span class="grow"><b>Bouton + discret</b><span class="small muted">Il s'efface quand tu fais défiler</span></span>${togPref('plusAuto','Bouton plus discret')}</div>
+    <div class="set-row"><span class="grow"><b>Toujours afficher les centimes</b><span class="small muted">Partout, pas seulement dans les virements</span></span>${togPref('cents','Toujours afficher les centimes')}</div>
+  </div></section>
+
+  <section class="set-group"><span class="label">Alertes</span><div class="list">
+    <div class="set-row"><span class="grow"><b>Alertes sur l'accueil</b></span>${togPref('alertOn','Alertes sur l\'accueil')}</div>
+    ${prefs.alertOn!==false?`<div class="set-row set-col"><span class="grow"><b>Enveloppe presque pleine à</b></span>${segPref('alertSeuil',[['70','70 %'],['85','85 %'],['100','100 %']])}</div>
+    <div class="set-row set-col"><span class="grow"><b>Compte courant bas sous</b></span>${segPref('alertCourant',[['0','Jamais'],['50','50 €'],['100','100 €'],['200','200 €']])}</div>`:''}
   </div></section>
 
   <section class="set-group"><span class="label">Confidentialité</span><div class="list">
@@ -2318,7 +2344,7 @@ function oReglages(){
     <div id="autoSnaps"></div>
     <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="backup">${ico('download')} Télécharger ma sauvegarde</button>
       <div class="btns"><button class="btn ghost sm" data-act="export">Copier en texte</button><button class="btn ghost sm" data-act="restore">Restaurer</button></div></div>
-    <div class="set-row set-col"><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
+    <div class="set-row set-col"><button class="btn ghost sm" data-act="prefs-reset">Rétablir les réglages</button><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
   </div></section>
 
   <section class="list about"><b>Socle</b><span class="small muted">Version 2.0</span><span class="small">Tes données restent sur ce téléphone.</span></section>`;
@@ -3053,6 +3079,7 @@ document.addEventListener('click', async e => {
       try{ await navigator.clipboard.writeText(txt); toast('Sauvegarde copiée. Colle-la dans tes notes.'); }
       catch(_){ openSheet('Ta sauvegarde','<p class="muted small">Sélectionne tout le texte et copie-le dans tes notes.</p><textarea id="exp" readonly></textarea>',null,null); const ta=document.getElementById('exp'); ta.value=txt; ta.select(); }
       return; }
+    case 'prefs-reset': prefs = {...PREFS_DEF}; savePrefs(); reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; buzz(); render(); return toast('Réglages rétablis');
     case 'reset': return openSheet('Tout effacer ?','<p>Comptes, coffres, plan, dépenses et mouvements seront supprimés. Copie ta sauvegarde avant si tu veux pouvoir revenir en arrière.</p>', null, () => { S = addPack(blank()); closeSheet(); go('accueil'); commit('Données effacées'); });
   }
 });
@@ -3183,7 +3210,7 @@ document.addEventListener('pointerdown', e => {
   el.style.overflow = el.style.overflow || 'hidden'; el.appendChild(sp); setTimeout(()=>sp.remove(), 650);
 }, {passive:true});
 if ('serviceWorker' in navigator){ let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if (had) location.reload(); had = true; }); navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg=>{ const chk = () => { try{ reg.update(); }catch(_){} }; document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') chk(); }); setInterval(chk, 60000); }).catch(()=>{}); }
+(()=>{ const sc = document.getElementById('scroll'); if (!sc) return; let t; sc.addEventListener('scroll', () => { if (!prefs.plusAuto) return; document.documentElement.classList.add('scrolling'); clearTimeout(t); t = setTimeout(() => document.documentElement.classList.remove('scrolling'), 600); }, {passive:true}); })();
 })();
-(()=>{ const sc = document.getElementById('scroll'); if (!sc) return; let t; sc.addEventListener('scroll', () => { document.documentElement.classList.add('scrolling'); clearTimeout(t); t = setTimeout(() => document.documentElement.classList.remove('scrolling'), 600); }, {passive:true}); })();
 </script>
 </body></html>
