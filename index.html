@@ -279,7 +279,7 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:110px;border-radius:1
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;pointer-events:none;
   padding:0 max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px))}
-.tabs-in{pointer-events:auto;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;padding:6px;border-radius:24px;
+.tabs-in{pointer-events:auto;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;gap:2px;padding:6px;border-radius:24px;
   background:color-mix(in srgb, var(--surface) 88%, transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.14), 0 0 0 1px var(--line)}
 .tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:10.5px;font-weight:600;color:var(--muted);border-radius:16px}
 .tabs button svg{width:21px;height:21px}
@@ -1012,6 +1012,50 @@ nav.tabs button[aria-current=page] svg{animation:tabpop .45s cubic-bezier(.2,1.6
 
 /* ---- v59 : zone de flou iOS en haut */
 #scroll::before{content:none!important}
+
+/* ---- v61 : onglet Dépenses façon Revolut */
+.dp-hero{display:flex!important;flex-direction:column;align-items:center;gap:14px;padding:20px 16px 16px!important}
+.dp-ring{position:relative;width:236px;height:236px}
+.dp-ring svg{width:100%;height:100%;overflow:visible}
+.enter .dp-ring svg{animation:dpin .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes dpin{from{opacity:0;transform:rotate(-50deg) scale(.88)}to{opacity:1;transform:none}}
+.dp-ring .slice{cursor:pointer;transition:stroke-width .25s,opacity .25s}
+.dp-ring .slice.dim{opacity:.25}
+.dp-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:none;padding:0 50px;text-align:center}
+.dp-big{font-family:var(--f-display);font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.dp-sub{font-size:12.5px;color:var(--muted);text-transform:capitalize}
+.dp-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:600}
+.dp-pill svg{width:15px;height:15px}
+.dp-pill.down{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.dp-pill.up{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.dp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.dp-st{background:var(--surface-2);border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.dp-st b{font-size:18px}
+.dp-days{padding:16px 14px 12px!important}
+.dp-svg{width:100%;height:auto;display:block}
+.dp-ax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:6px 2px 0}
+.dp-seg{margin-top:2px}
+.dp-cats{display:flex;flex-direction:column}
+.dp-cat{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;width:100%;padding:13px 16px 14px;background:none;border:0;text-align:left;color:var(--ink);position:relative;transition:background .2s}
+.dp-cat+.dp-cat{border-top:1px solid var(--line)}
+.dp-cat .grow{display:flex;flex-direction:column;min-width:0}
+.dp-cat .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-cat .s{font-size:12.5px;color:var(--muted)}
+.dp-cat b{font-size:16px}
+.dp-cat.on{background:color-mix(in srgb,var(--cc) 12%,var(--surface))}
+.dp-bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.dp-bar i{display:block;height:100%;border-radius:99px;background:var(--cc);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.dp-links{display:flex;gap:16px;margin-left:auto}
+.dp-groups{display:flex;flex-direction:column;gap:18px;margin-top:2px}
+.dp-dh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 7px;font-size:13.5px;color:var(--muted);font-weight:600}
+.dp-dh b{color:var(--ink);font-size:14px}
+.dp-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;border:0;font-weight:600;font-size:13.5px;color:var(--ink);background:color-mix(in srgb,var(--cc) 18%,var(--surface-2));margin:2px 0}
+.dp-chip i{width:9px;height:9px;border-radius:50%;background:var(--cc)}
+.dp-chip span{color:var(--muted);font-size:12px}
+.dp-empty{display:flex!important;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:30px 20px!important}
+.dp-empty .ico{width:54px;height:54px;border-radius:18px}
+.dp-eb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.discret :is(.dp-big,.dp-amt,.dp-st b,.dp-svg,.dp-cat b){filter:blur(8px);transition:filter .25s}
 </style>
 
 <div id="scroll">
@@ -1100,6 +1144,7 @@ const P = {
   download:'<path d="M12 4v12M7 11l5 5 5-5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>',
   sync2:'<path d="M20 11a8 8 0 00-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0014.3 4.9L20 16M20 20v-4h-4"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  pie:'<path d="M12 3a9 9 0 109 9h-9z"/><path d="M15.5 2.9a9 9 0 015.6 5.6h-5.6z"/>',
   wallet:'<path d="M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M4 7l11-3v3M16 13.5h.01"/>'
 };
 const ico = (n, cls='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${P[n]||P.dots}</svg>`;
@@ -1271,7 +1316,7 @@ let S = ensurePrevus(migrate(readLocal()));
 writeLocal();
 let budTab = 'env', tab = 'accueil', outil = 'reglages', viewK = curKey(), discret = false, sliceSel = null;
 try{ discret = prefs.discretStart || localStorage.getItem(KEY+'.discret')==='1'; }catch(e){}
-try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil') : prefs.start; if (!['accueil','plan','coffres','revolut','outils'].includes(tab)) tab='accueil'; }catch(e){}
+try{ tab = prefs.start==='last' ? (localStorage.getItem(KEY+'.tab') || 'accueil') : prefs.start; if (!['accueil','plan','depenses','coffres','revolut','outils'].includes(tab)) tab='accueil'; }catch(e){}
 
 /* ---------- Épargne ---------- */
 const ccAcc = () => S.comptes.find(c=>c.type==='courant') || null;
@@ -1555,8 +1600,8 @@ async function initCloud(){ setSync('ok','Sur ce téléphone'); }
 
 /* ---------- Rendu ---------- */
 const view = document.getElementById('view');
-const TABS = [['accueil','Accueil','home'],['plan','Budget','plan'],['+','',''],['coffres','Coffres','vault'],['revolut','Revolut','card']];
-const TITLES = {accueil:'Socle', plan:'Mon budget', coffres:'Mes coffres', revolut:'Revolut', outils:'Réglages'};
+const TABS = [['accueil','Accueil','home'],['plan','Budget','plan'],['depenses','Dépenses','pie'],['+','',''],['coffres','Coffres','vault'],['revolut','Revolut','card']];
+const TITLES = {accueil:'Socle', plan:'Mon budget', depenses:'Dépenses', coffres:'Mes coffres', revolut:'Revolut', outils:'Réglages'};
 function render(enter){
   const tabsEl = document.getElementById('tabs');
   if (!tabsEl.children.length) tabsEl.innerHTML = TABS.map(([k,l,i]) => k==='+'
@@ -1569,9 +1614,10 @@ function render(enter){
   document.getElementById('sub').textContent = date.charAt(0).toUpperCase()+date.slice(1);
   document.getElementById('title').textContent = tab==='accueil' ? (h<5?'Bonne nuit 🌙':h<12?'Bonjour ☀️':h<18?'Bon après-midi 👋':'Bonsoir 🌙') : TITLES[tab];
   const banner = S.example ? `<div class="example"><p><b>Données d'exemple.</b> Explore, puis démarre avec tes vrais chiffres.</p><button class="btn sm" data-act="start">Commencer</button></div>` : '';
-  view.innerHTML = banner + ({accueil:vAccueil, plan:vPlan, coffres:vCoffres, revolut:vRevolut, outils:vOutils}[tab])();
+  view.innerHTML = banner + ({accueil:vAccueil, plan:vPlan, depenses:vDepenses, coffres:vCoffres, revolut:vRevolut, outils:vOutils}[tab])();
   if (tab==='outils' && outil==='simu') drawSim();
   if (tab==='outils') loadSnaps();
+  if (tab==='depenses') bindDp();
   if (enter){ view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); clearTimeout(render.t); render.t = setTimeout(()=>view.classList.remove('enter'), 1400); }
   restoreRail(); countUps();
 }
@@ -1786,7 +1832,7 @@ function vPlan(){
 
   <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard()}</section>
 
-  <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus'],['dep','Dépenses']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
+  <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
 
   ${bt==='env'?`<section class="section">
     <div class="sec-head"><h2>Enveloppes</h2><button class="link" data-act="new-env">+ Ajouter</button></div>
@@ -1805,13 +1851,76 @@ function vPlan(){
   ${bt==='fix'?`<section class="section">
     <div class="sec-head"><h2>Prélèvements</h2><button class="link" data-act="new-fixe">+ Ajouter</button></div>
     <div class="list">${fx.map(f=>fixeRow(f,K)).join('') || '<div class="empty">Aucun prélèvement pour l\'instant.</div>'}</div>
-  </section>`:''}
-
-  ${bt==='dep'?`${donut(K)}<section class="section">
-    <div class="sec-head"><h2>Dépenses</h2><span class="pill num">${fmt0(spentMonth(K))}</span><button class="link" data-act="import-csv">${ico('upload')} Importer</button></div>
-    <div class="list">${dep.slice(0,8).map(depRow).join('') || '<div class="empty">Touche + après chaque achat pour le noter.</div>'}</div>
-    ${dep.length>8?`<button class="btn ghost sm" data-act="all-dep">Voir les ${dep.length} dépenses</button>`:''}
   </section>`:''}`;
+}
+/* ---------- Onglet Dépenses (façon Revolut) ---------- */
+let depPane = 'cat', dpQ = '';
+const depSlice = d => d.fixeId ? '_fix' : d.prevu ? '_prev' : (d.envId||'_');
+const p2 = n => String(n).padStart(2,'0');
+const isoDay = dt => dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate());
+function dayLabel(d){
+  const t = today(); if (d===t) return "Aujourd'hui";
+  const y = new Date(t+'T12:00'); y.setDate(y.getDate()-1); if (d===isoDay(y)) return 'Hier';
+  const l = new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}); return l.charAt(0).toUpperCase()+l.slice(1);
+}
+function depRowG(d){
+  let ic, sub, nm;
+  if (d.prevu){ ic = catIco('tech'); sub = 'Achat prévu'; nm = d.note; }
+  else if (d.fixeId){ const f = S.fixes.find(x=>x.id===d.fixeId); ic = catIco(f?f.cat:'autre'); sub = 'Prélèvement automatique'; nm = d.note; }
+  else { const e = S.enveloppes.find(x=>x.id===d.envId); ic = catIco(e?e.cat:'autre'); sub = e?e.nom:'Hors enveloppe'; nm = d.note || (e?e.nom:'Dépense'); }
+  return `<button class="row" data-edit-dep="${d.id}">${ic}<span class="grow"><span class="t">${esc(nm)}</span><span class="s">${esc(sub)}</span></span><span class="amt">−${fmt(d.montant)}</span></button>`;
+}
+function dpList(q){
+  let l = S.depenses.filter(d=>monthKey(d.date)===viewK);
+  if (sliceSel) l = l.filter(d=>depSlice(d)===sliceSel);
+  if (q) l = l.filter(d=>{ const e = S.enveloppes.find(x=>x.id===d.envId); return qMatch(q, d.note, e&&e.nom, String(d.montant).replace('.',','), String(d.montant), longDate(d.date)); });
+  l = [...l].reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  if (!l.length) return '<div class="panel empty">Rien trouvé.</div>';
+  const g = {}; l.forEach(d=>(g[d.date] ||= []).push(d));
+  return Object.keys(g).sort().reverse().map(day=>`<div class="dp-day"><div class="dp-dh"><span>${dayLabel(day)}</span><b class="num dp-amt">−${fmt0(g[day].reduce((t,d)=>t+d.montant,0))}</b></div><div class="list">${g[day].map(depRowG).join('')}</div></div>`).join('');
+}
+function bindDp(){ const i = document.getElementById('dp_q'); if (i) i.addEventListener('input', e => { dpQ = e.target.value.trim(); document.getElementById('dp_list').innerHTML = dpList(dpQ); }); }
+function dpBars(K, moy, isCur){
+  const n = daysIn(K), by = Array(n).fill(0), td = isCur ? new Date().getDate() : n;
+  S.depenses.forEach(d=>{ if (monthKey(d.date)===K) by[+d.date.slice(8,10)-1] += d.montant; });
+  const W = 360, H = 100, B = 84, bw = W/n, max = Math.max(...by, moy*1.2, 1);
+  const bars = by.map((v,i)=>{ const h = v>0 ? Math.max(4, v/max*B) : 3, fut = i+1>td;
+    return `<rect x="${(i*bw+bw*.17).toFixed(1)}" y="${(B-h+8).toFixed(1)}" width="${(bw*.66).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw*.3).toFixed(1)}" style="fill:${v>0?'var(--accent)':'var(--line)'};opacity:${fut?.35:v>0?(i+1===td&&isCur?1:.78):.9}"/>`; }).join('');
+  const my = (B-moy/max*B+8).toFixed(1);
+  return `<svg viewBox="0 0 ${W} ${H}" class="dp-svg" role="img" aria-label="Dépenses jour par jour">${bars}<line x1="0" x2="${W}" y1="${my}" y2="${my}" stroke="var(--ink)" stroke-opacity=".35" stroke-width="1" stroke-dasharray="3 4"/></svg>
+  <div class="dp-ax">${[1,Math.round(n/4)+1,Math.round(n/2)+1,Math.round(n*3/4)+1,n].map(x=>`<span>${x}</span>`).join('')}</div>`;
+}
+function vDepenses(){
+  const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
+  const all = S.depenses.filter(d=>monthKey(d.date)===K);
+  const nav = `<div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>`;
+  if (!all.length) return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>`;
+  if (sliceSel && !data.some(d=>d.id===sliceSel)) sliceSel = null;
+  const sel = data.find(d=>d.id===sliceSel), nd = isCur ? new Date().getDate() : daysIn(K), moy = tot/nd;
+  const big = all.reduce((m,d)=>d.montant>m.montant?d:m, all[0]);
+  const prev = S.depenses.filter(d=>monthKey(d.date)===PK && (!isCur || +d.date.slice(8,10)<=nd)).reduce((t,d)=>t+d.montant,0);
+  const delta = prev>0 ? Math.round((tot-prev)/prev*100) : null;
+  const R = 78, C = 2*Math.PI*R, gap = data.length>1 ? 3 : 0; let off = 0;
+  const arcs = data.map(d=>{ const len = d.s/tot*C, on = sel && sel.id===d.id;
+    const a = `<circle class="slice ${sel&&!on?'dim':''}" data-slice="${d.id}" cx="100" cy="100" r="${R}" transform="rotate(-90 100 100)" style="fill:none;stroke:var(${cat(d.cat).k});stroke-width:${on?26:18}" stroke-linecap="butt" stroke-dasharray="${Math.max(0.5,len-gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off += len; return a; }).join('');
+  const shown = sel ? sel.s : tot;
+  const stats = [['Par jour',fmt0(moy)],['Plus grosse',fmt0(big.montant)],['Opérations',String(all.length)]];
+  const chip = sel ? `<button class="dp-chip" data-dcat="${sel.id}" style="--cc:var(${cat(sel.cat).k})"><i></i>${esc(sel.nom)}<span>✕</span></button>` : '';
+  const catsHtml = `<div class="list dp-cats">${data.map(d=>{ const p = d.s/tot*100; return `<button class="dp-cat ${sel&&sel.id===d.id?'on':''}" data-dcat="${d.id}" style="--cc:var(${cat(d.cat).k})">${catIco(d.cat)}<span class="grow"><span class="t">${esc(d.nom)}</span><span class="s">${d.n} opération${d.n>1?'s':''} · ${Math.round(p)} %</span></span><b class="amt num">${fmt0(d.s)}</b><span class="dp-bar"><i style="width:${p.toFixed(1)}%"></i></span></button>`; }).join('')}</div>`;
+  const opsHtml = `<div class="sec-head"><h2>Opérations</h2><span class="dp-links"><button class="link" data-act="import-csv">Importer</button><button class="link" data-act="quick">+ Ajouter</button></span></div>
+    <input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant, enveloppe…" autocomplete="off" value="${esc(dpQ)}">${chip}
+    <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>`;
+  return nav + `
+  <div class="panel dp-hero">
+    <div class="dp-ring"><svg viewBox="0 0 200 200" role="img" aria-label="Répartition des dépenses">${arcs}</svg>
+      <div class="dp-mid"><span class="label">${sel?esc(sel.nom.length>18?sel.nom.slice(0,17)+'…':sel.nom):'Dépensé'}</span><b class="dp-big num" data-n="${shown}" data-f="eur0" data-k="dpTot">${fmt0(shown)}</b><span class="dp-sub">${sel?Math.round(sel.s/tot*100)+' % · '+sel.n+' achat'+(sel.n>1?'s':''):monthName(K,{month:'long'})}</span></div></div>
+    ${delta!==null?`<span class="dp-pill ${delta>0?'up':'down'}">${ico(delta>0?'up':'down')}${Math.abs(delta)>200?(tot>prev?'+':'−')+fmt0(Math.abs(tot-prev)):(delta>0?'+':'')+delta+' %'} vs ${shortMonth(PK)}${isCur?' (même période)':''}</span>`:''}
+    <div class="dp-stats">${stats.map(([l,v])=>`<div class="dp-st"><span class="label">${l}</span><b class="num dp-amt">${v}</b></div>`).join('')}</div>
+  </div>
+  <section class="section"><div class="sec-head"><h2>Jour par jour</h2><span class="pill num">moy. ${fmt0(moy)}</span></div><div class="panel dp-days">${dpBars(K, moy, isCur)}</div></section>
+  <div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${[['cat','Catégories'],['ops','Opérations']].map(([k,n])=>`<button data-dpane="${k}" aria-pressed="${depPane===k}">${n}</button>`).join('')}</div>
+  <section class="section">${depPane==='cat'?catsHtml:opsHtml}</section>`;
 }
 function fixeRow(f, k){
   const st = fixStatus(f,k), mo = (f.freq||'mois')==='mois';
@@ -2823,10 +2932,10 @@ function allDepSheet(){
 
 /* ---------- Événements ---------- */
 function toggleDiscret(){ discret = !discret; try{ localStorage.setItem(KEY+'.discret', discret?'1':'0'); }catch(_){} buzz(); render(); toast(discret?'Montants masqués':'Montants visibles'); }
-const go = t => { const same = t===tab; tab = t; if (t==='plan') viewK = curKey(); try{ localStorage.setItem(KEY+'.tab', tab); }catch(_){} buzz(); render(!same); try{ document.getElementById('scroll').scrollTo({top:0, behavior: same?'smooth':'auto'}); }catch(_){} };
+const go = t => { const same = t===tab; tab = t; if (t==='plan'||t==='depenses') viewK = curKey(); try{ localStorage.setItem(KEY+'.tab', tab); }catch(_){} buzz(); render(!same); try{ document.getElementById('scroll').scrollTo({top:0, behavior: same?'smooth':'auto'}); }catch(_){} };
 document.addEventListener('click', async e => {
   const sl = e.target.closest && e.target.closest('[data-slice]');
-  if (sl){ sliceSel = sliceSel===sl.dataset.slice ? null : sl.dataset.slice; const box = document.getElementById('donut'); if (box) box.innerHTML = donutInner(viewK); buzz(); return; }
+  if (sl){ sliceSel = sliceSel===sl.dataset.slice ? null : sl.dataset.slice; buzz(); render(); return; }
   if (e.target.closest && e.target.closest('.hero .big')){ return toggleDiscret(); }
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset, inSheet = !!t.closest('#sheet');
@@ -2849,6 +2958,8 @@ document.addEventListener('click', async e => {
   if (d.prefTog){ prefs[d.prefTog] = !prefs[d.prefTog]; if (d.prefTog==='motion') reduced = prefs.motion || matchMedia('(prefers-reduced-motion: reduce)').matches; savePrefs(); buzz(); render(); return toast('Réglage enregistré'); }
   if (d.tab) return go(d.tab);
   if (d.outil){ outil = d.outil; buzz(); return render(true); }
+  if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
+  if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel) depPane = 'ops'; buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
   if (d.month){ const n = shiftKey(viewK, +d.month); if (n<=curKey()){ viewK = n; sliceSel = null; buzz(); render(true); } return; }
   if (d.formule){ S.formule = d.formule; if (d.formule==='standard') S.prixFormule = 0; return commit('Formule ' + FORMULES[d.formule].nom); }
