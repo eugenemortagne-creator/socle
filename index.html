@@ -1137,6 +1137,25 @@ html[data-dens="compact"] .app{gap:20px!important}
 .epr .tick svg{width:13px;height:13px}
 .epr[aria-pressed=true]{border-color:var(--kc)!important;background:color-mix(in srgb,var(--kc) 14%,var(--surface))!important}
 .epr[aria-pressed=true] .tick{background:var(--kc);color:#fff}
+/* ---- v71 : virement compact */
+#sf{gap:10px!important}
+#qkeys button{height:42px!important;font-size:19px!important}
+#qkeys{gap:5px!important}
+.qtop{gap:6px!important;padding-bottom:4px!important}
+#qamt .v{font-size:44px!important}
+#qamt{padding:0!important;min-height:0!important}
+.vend{padding:9px 12px!important}
+.vend .ico{width:36px!important;height:36px!important;border-radius:12px!important}
+.vend .vt b{font-size:16px!important}
+.vroute{gap:6px!important}
+.vpick{margin-top:8px!important;padding:10px!important}
+.epr{padding:7px 10px!important;gap:10px!important}
+.epr .ico{width:32px!important;height:32px!important;border-radius:10px!important}
+.epr .ico svg{width:17px!important;height:17px!important}
+.epr .vt b,.epr .eprv{font-size:15px!important}
+.vlist .epc-sep{margin-top:4px!important}
+#sf.picking #qkeys{display:none}
+#sf.picking #vmax,#sf.picking .field,#sf.picking #q_n{display:none}
 </style>
 
 <div id="scroll">
@@ -2847,6 +2866,7 @@ function qRoute(){
   [['from','De','q_from'],['to','Vers','q_to']].forEach(([w,l,g])=>{ const b = document.getElementById('vend_'+w), k = pressed(g); if (!k) return; const x = epInfo(k);
     b.style.setProperty('--kc', x.col); b.classList.toggle('open', !document.getElementById('vpick_'+w).hidden);
     b.innerHTML = `<span class="ico">${ico(x.ic)}</span><span class="vt"><small>${l}</small><b>${esc(x.nom)}</b><em>${esc(x.sub)}</em></span><span class="vch">${ico('down')}</span>`; });
+  document.getElementById('sf').classList.toggle('picking', !!document.querySelector('.vpick:not([hidden])'));
   const fk = pressed('q_from'), m = document.getElementById('vmax'), dispo = fk ? epDispo(fk) : 0;
   if (m){ m.hidden = !(dispo>0.004); m.innerHTML = `Tout virer · <b>${fmtA(dispo)}</b>`; }
 }
