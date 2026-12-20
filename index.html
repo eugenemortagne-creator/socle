@@ -1097,6 +1097,30 @@ html[data-accent="violet"]:root:root:root{--accent:#7B5CE0;--accent-2:#A38BF0;--
 html[data-dens="compact"] .row{min-height:52px!important;padding:8px 14px!important}
 html[data-dens="compact"] .dp-cat{padding:10px 14px 11px}
 html[data-dens="compact"] .app{gap:20px!important}
+/* ---- v69 : virement clair */
+.qtop{position:sticky;top:-1px;z-index:4;background:var(--surface);display:flex;flex-direction:column;gap:10px;padding:2px 0 8px;margin-top:-2px}
+#qkeys{gap:6px!important}
+#qkeys button{height:46px!important;font-size:20px!important;border-radius:14px!important}
+#sf .btns{position:sticky;bottom:-1px;z-index:4;background:linear-gradient(to bottom,transparent,var(--surface) 28%);padding-top:14px;margin-top:2px}
+.vroute{position:relative;display:flex;flex-direction:column;gap:8px}
+.vend{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:2px solid transparent;border-radius:18px;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--kc) 14%,var(--surface-2));transition:border-color .2s,transform .12s}
+.vend:active{transform:scale(.985)}
+.vend.open{border-color:var(--kc)}
+.vend .ico{width:42px;height:42px;border-radius:14px;background:var(--kc);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 14px -6px var(--kc)}
+.vend .ico svg{width:21px;height:21px}
+.vend .vt{display:flex;flex-direction:column;min-width:0;flex:1}
+.vend .vt small{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--kc)}
+.vend .vt b{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vend .vt em{font-style:normal;font-size:13px;color:var(--muted)}
+.vend .vch{margin-left:auto;color:var(--muted);flex:none;padding-right:2px}
+.vend .vch svg{width:18px;height:18px;transition:transform .2s}
+.vend.open .vch svg{transform:rotate(180deg)}
+.vswap{position:absolute;right:50px;top:50%;transform:translateY(-50%);z-index:2;width:40px;height:40px;border-radius:50%;border:4px solid var(--surface);background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 6px 14px -6px var(--accent)}
+.vswap svg{width:19px;height:19px;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.vswap.spin svg{transform:rotate(180deg)}
+.vswap:active{transform:translateY(-50%) scale(.92)}
+.vpick{margin-top:10px;padding:12px;border-radius:18px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;animation:dpin2 .25s ease both}
+.vmax{align-self:flex-start;margin-top:10px;border:0;border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,var(--surface-2))}
 </style>
 
 <div id="scroll">
@@ -1151,6 +1175,7 @@ const P = {
   card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
   tools:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="M15 6l-6 6 6 6"/>', right:'<path d="M9 6l6 6-6 6"/>',
+  swap:'<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
   up:'<path d="M12 19V5M6 11l6-6 6 6"/>', down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
   car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v2.5H3zM5 11h14"/>',
   fuel:'<path d="M5 20V5a1 1 0 011-1h7a1 1 0 011 1v15M3.5 20h12M5 10h9"/><path d="M14 8l3 2v7a1.5 1.5 0 003 0V9l-2.5-3"/>',
@@ -2699,13 +2724,21 @@ function quickSheet(mode, preset={}){
   const epKeys = [...S.comptes.map(c=>'c:'+c.id), ...S.objectifs.map(o=>'o:'+o.id)];
   const vFrom = preset.from || ('c:'+qDefAcc()), vTo = preset.to || epKeys.find(k=>k!==vFrom);
   openSheet('', `
-    <div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Ajout</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button><button type="button" data-q="vir" aria-pressed="${mode==='vir'}">Virement</button></div>
+    <div class="qtop"><div class="seg" id="qmode"><button type="button" data-q="dep" aria-pressed="${mode==='dep'}">Dépense</button><button type="button" data-q="ep" aria-pressed="${mode==='ep'}">Ajout</button><button type="button" data-q="ret" aria-pressed="${mode==='ret'}">Retrait</button><button type="button" data-q="vir" aria-pressed="${mode==='vir'}">Virement</button></div>
     <input id="q_m" type="hidden" value="">
-    <div class="amount" id="qamt" aria-live="polite"><div class="v zero" id="qv">0<span class="cur">€</span></div><div class="hint" id="qhint"></div></div>
+    <div class="amount" id="qamt" aria-live="polite"><div class="v zero" id="qv">0<span class="cur">€</span></div><div class="hint" id="qhint"></div></div></div>
     <div class="keys" id="qkeys">${['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button type="button" data-key="${k}" aria-label="${k==='del'?'Effacer':k}">${k==='del'?ico('back'):k}</button>`).join('')}</div>
     <div id="qdep" class="field" ${mode==='dep'?'':'hidden'}><span class="lbl">Enveloppe</span><div id="q_env">${envChips}</div></div>
-    <div id="qvir" hidden><div class="field"><span class="lbl">De</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vFrom)}</div></div>
-    <div class="field"><span class="lbl">Vers</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vTo)}</div></div></div>
+    <div id="qvir" hidden>
+      <div class="vroute">
+        <button type="button" class="vend" id="vend_from" data-vend="from"></button>
+        <button type="button" class="vend" id="vend_to" data-vend="to"></button>
+        <button type="button" class="vswap" data-vswap aria-label="Inverser">${ico('swap')}</button>
+      </div>
+      <div class="vpick" id="vpick_from" hidden><span class="lbl">Prendre l'argent sur…</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vFrom)}</div></div>
+      <div class="vpick" id="vpick_to" hidden><span class="lbl">Envoyer vers…</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vTo)}</div></div>
+      <button type="button" class="vmax" id="vmax" data-vmax hidden></button>
+    </div>
     <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmtA(solde(c))}</small></button>`).join('')}</div></div>
     <div id="qep" class="field" ${mode==='dep'?'hidden':''}><span class="lbl" id="qobjl">Dans quel coffre ?</span><div class="chips" id="q_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>
     <div class="field"><span class="lbl">Quand ?</span><div class="seg" id="q_when"><button type="button" data-v="0" aria-pressed="true">Aujourd'hui</button><button type="button" data-v="1" aria-pressed="false">Hier</button><button type="button" data-v="x" aria-pressed="false">Autre jour</button></div>
@@ -2779,12 +2812,24 @@ function qShow(bump){
 function qDefAcc(){ const c = revolutEp()[0] || S.comptes[0]; return c ? c.id : ''; }
 function qSync(){
   const q = document.querySelector('#qmode [aria-pressed=true]')?.dataset.q; if (!q) return;
+  const sb = document.querySelector('#sf button[type=submit]'); if (sb) sb.textContent = q==='vir' ? 'Virer' : 'Ajouter';
   const acc = document.getElementById('qacc'), dep = q==='dep';
   const id = pressed('q_acc') || qDefAcc(), isCc = (S.comptes.find(c=>c.id===id)||{}).type==='courant';
   const vir = q==='vir'; document.getElementById('qvir').hidden = !vir;
   document.getElementById('qdep').hidden = !dep;
   if (acc){ acc.hidden = dep || vir || S.comptes.length<2; const l = document.getElementById('qaccl'); if (l) l.textContent = q==='ret' ? 'Depuis quel compte ?' : 'Sur quel compte ?'; }
   document.getElementById('qep').hidden = dep || vir || isCc;
+}
+function epInfo(k){ const e = epDef(k), isO = !!e.o;
+  return {col: e.o ? `var(${COLORS[e.o.couleur%COLORS.length]})` : (e.c.type==='courant' ? 'var(--k3)' : 'var(--k1)'), ic: isO?'vault':(e.c.type==='courant'?'card':'wallet'), nom: epNom(k),
+    sub: (isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')) + fmtA(epDispo(k))}; }
+function qRoute(){
+  const f = document.getElementById('vend_from'); if (!f) return;
+  [['from','De','q_from'],['to','Vers','q_to']].forEach(([w,l,g])=>{ const b = document.getElementById('vend_'+w), k = pressed(g); if (!k) return; const x = epInfo(k);
+    b.style.setProperty('--kc', x.col); b.classList.toggle('open', !document.getElementById('vpick_'+w).hidden);
+    b.innerHTML = `<span class="ico">${ico(x.ic)}</span><span class="vt"><small>${l}</small><b>${esc(x.nom)}</b><em>${esc(x.sub)}</em></span><span class="vch">${ico('down')}</span>`; });
+  const fk = pressed('q_from'), m = document.getElementById('vmax'), dispo = fk ? epDispo(fk) : 0;
+  if (m){ m.hidden = !(dispo>0.004); m.innerHTML = `Tout virer · <b>${fmtA(dispo)}</b>`; }
 }
 function qDate(){ const w = pressed('q_when'); return w==='x' ? (val('q_d')||today()) : addDays(today(), -(+w||0)); }
 function qHint(){
@@ -2798,7 +2843,7 @@ function qHint(){
     else h.textContent = '';
     const cc = ccAcc(); if (cc && a>0 && solde(cc)-a<0) h.innerHTML += `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(solde(cc)-a)}</span>`;
   } else if (q==='vir'){
-    const fk = pressed('q_from'), tk = pressed('q_to');
+    qRoute(); const fk = pressed('q_from'), tk = pressed('q_to');
     if (a>0 && fk && tk && fk!==tk){
       const dispo = epDispo(fk);
       h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(dispo)} disponible</span>` : `${esc(epNom(fk))} : <b>${fmtA(dispo-a)}</b> · ${esc(epNom(tk))} : <b>${fmtA(epDispo(tk)+a)}</b>`;
@@ -3014,7 +3059,12 @@ document.addEventListener('click', async e => {
   if (d.key) return qKey(d.key);
   if (d.imp!==undefined){ const r = importRows[+d.imp]; r.on = !r.on; t.setAttribute('aria-pressed', r.on); t.closest('.imp-row').classList.toggle('off', !r.on); const n = importRows.filter(x=>x.on).length; const sb = document.querySelector('#sf button[type=submit]'); if (sb) sb.textContent = `Importer ${n} dépense${n>1?'s':''}`; return; }
   if (d.q){ t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qSync(); qHint(); return; }
-  if (d.v!==undefined && t.parentElement.matches('.seg,.chips,.swatches')){ const grp = t.closest('#q_env') || t.parentElement; grp.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qHint(); return; }
+  if (d.vend){ const o = document.getElementById('vpick_'+d.vend), other = document.getElementById('vpick_'+(d.vend==='from'?'to':'from')); other.hidden = true; o.hidden = !o.hidden; buzz(); qRoute(); return; }
+  if (d.vswap!==undefined){ const fk = pressed('q_from'), tk = pressed('q_to'); [['q_from',tk],['q_to',fk]].forEach(([g,v])=>document.querySelectorAll(`#${g} button[data-v]`).forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v))); t.classList.remove('spin'); void t.offsetWidth; t.classList.add('spin'); buzz(); qHint(); return; }
+  if (d.vmax!==undefined){ const fk = pressed('q_from'); if (fk){ qAmt = (Math.floor(epDispo(fk)*100+1e-6)/100).toString().replace('.',','); qShow(true); } return; }
+  if (d.v!==undefined && t.parentElement.matches('.seg,.chips,.swatches')){ const grp = t.closest('#q_env') || t.parentElement;
+    if (grp.id==='q_from' || grp.id==='q_to'){ const oid = grp.id==='q_from'?'q_to':'q_from', prev = pressed(grp.id); if (pressed(oid)===d.v) document.querySelectorAll(`#${oid} button[data-v]`).forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===prev)); document.querySelectorAll('.vpick').forEach(p=>p.hidden = true); }
+    grp.querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qHint(); return; }
   if (d.quickEnv) return swap(()=>quickSheet('dep',{envId:d.quickEnv}));
   if (d.qnew){ const keep = qAmt; return swap(()=>envSheet(null, id=>quickSheet('dep',{envId:id, amt:keep}))); }
   if (d.editDep){ const x = S.depenses.find(y=>y.id===d.editDep); return inSheet ? swap(()=>depSheet(x)) : depSheet(x); }
