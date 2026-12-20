@@ -1121,6 +1121,22 @@ html[data-dens="compact"] .app{gap:20px!important}
 .vswap:active{transform:translateY(-50%) scale(.92)}
 .vpick{margin-top:10px;padding:12px;border-radius:18px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;animation:dpin2 .25s ease both}
 .vmax{align-self:flex-start;margin-top:10px;border:0;border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,var(--surface-2))}
+/* ---- v70 : liste De / Vers */
+.vlist{display:flex!important;flex-direction:column;gap:6px!important}
+.vlist .epc-sep{margin:6px 2px 0;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.vlist .epc-sep:first-child{margin-top:0}
+.epr{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;width:100%;padding:10px 12px!important;border:2px solid transparent!important;border-radius:16px!important;text-align:left;color:var(--ink);background:var(--surface)!important;transition:border-color .2s,background .2s,transform .12s}
+.epr:active{transform:scale(.985)}
+.epr .ico{width:38px;height:38px;border-radius:12px;background:var(--kc)!important;color:#fff!important;display:grid;place-items:center;flex:none}
+.epr .ico svg{width:19px;height:19px}
+.epr .vt{display:flex;flex-direction:column;min-width:0;flex:1}
+.epr .vt b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epr .vt em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.epr .eprv{font-weight:700;font-size:16px;font-family:var(--f-display);white-space:nowrap}
+.epr .tick{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface-3);color:transparent}
+.epr .tick svg{width:13px;height:13px}
+.epr[aria-pressed=true]{border-color:var(--kc)!important;background:color-mix(in srgb,var(--kc) 14%,var(--surface))!important}
+.epr[aria-pressed=true] .tick{background:var(--kc);color:#fff}
 </style>
 
 <div id="scroll">
@@ -2721,6 +2737,9 @@ function quickSheet(mode, preset={}){
   const epCol = k => { const e = epDef(k); return e.o ? `var(${COLORS[e.o.couleur%COLORS.length]})` : (e.c.type==='courant' ? 'var(--k3)' : 'var(--k1)'); };
   const epChip = (k,sel) => { const e = epDef(k), isO = !!e.o; return `<button type="button" class="epc" data-v="${k}" aria-pressed="${sel}" style="--kc:${epCol(k)}"><span class="ico">${ico(isO?'vault':(e.c.type==='courant'?'card':'wallet'))}</span><span>${esc(epNom(k))}</span><small>${isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')}${fmtA(epDispo(k))}</small></button>`; };
   const epGrid = sel => S.comptes.map(c=>epChip('c:'+c.id,'c:'+c.id===sel)).join('') + S.objectifs.map(o=>epChip('o:'+o.id,'o:'+o.id===sel)).join('');
+  const epRow = (k,sel) => { const x = epInfo(k), e = epDef(k), isO = !!e.o;
+    return `<button type="button" class="epr" data-v="${k}" aria-pressed="${sel}" style="--kc:${x.col}"><span class="ico">${ico(x.ic)}</span><span class="vt"><b>${esc(x.nom)}</b><em>${isO?'Coffre':(e.c.type==='courant'?'Compte courant':(S.objectifs.length?'Épargne · libre':'Épargne'))}</em></span><span class="eprv">${fmtA(epDispo(k))}</span><span class="tick">${ico('check')}</span></button>`; };
+  const epList = sel => `<span class="epc-sep">Comptes</span>` + S.comptes.map(c=>epRow('c:'+c.id,'c:'+c.id===sel)).join('') + (S.objectifs.length ? `<span class="epc-sep">Coffres</span>` + S.objectifs.map(o=>epRow('o:'+o.id,'o:'+o.id===sel)).join('') : '');
   const epKeys = [...S.comptes.map(c=>'c:'+c.id), ...S.objectifs.map(o=>'o:'+o.id)];
   const vFrom = preset.from || ('c:'+qDefAcc()), vTo = preset.to || epKeys.find(k=>k!==vFrom);
   openSheet('', `
@@ -2735,8 +2754,8 @@ function quickSheet(mode, preset={}){
         <button type="button" class="vend" id="vend_to" data-vend="to"></button>
         <button type="button" class="vswap" data-vswap aria-label="Inverser">${ico('swap')}</button>
       </div>
-      <div class="vpick" id="vpick_from" hidden><span class="lbl">Prendre l'argent sur…</span><div class="chips" id="q_from" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vFrom)}</div></div>
-      <div class="vpick" id="vpick_to" hidden><span class="lbl">Envoyer vers…</span><div class="chips" id="q_to" style="grid-template-columns:repeat(2,minmax(0,1fr))">${epGrid(vTo)}</div></div>
+      <div class="vpick" id="vpick_from" hidden><span class="lbl">Prendre l'argent sur…</span><div class="chips vlist" id="q_from">${epList(vFrom)}</div></div>
+      <div class="vpick" id="vpick_to" hidden><span class="lbl">Envoyer vers…</span><div class="chips vlist" id="q_to">${epList(vTo)}</div></div>
       <button type="button" class="vmax" id="vmax" data-vmax hidden></button>
     </div>
     <div id="qacc" class="field" hidden><span class="lbl" id="qaccl">Sur quel compte ?</span><div class="chips" id="q_acc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${S.comptes.map(c=>`<button type="button" data-v="${c.id}" aria-pressed="${c.id===qDefAcc()}"><span class="ico" style="--kc:var(--accent)">${ico(c.type==='courant'?'card':'vault')}</span><span>${esc(c.nom||'Compte')}</span><small>${fmtA(solde(c))}</small></button>`).join('')}</div></div>
@@ -3059,7 +3078,7 @@ document.addEventListener('click', async e => {
   if (d.key) return qKey(d.key);
   if (d.imp!==undefined){ const r = importRows[+d.imp]; r.on = !r.on; t.setAttribute('aria-pressed', r.on); t.closest('.imp-row').classList.toggle('off', !r.on); const n = importRows.filter(x=>x.on).length; const sb = document.querySelector('#sf button[type=submit]'); if (sb) sb.textContent = `Importer ${n} dépense${n>1?'s':''}`; return; }
   if (d.q){ t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===t)); buzz(); qSync(); qHint(); return; }
-  if (d.vend){ const o = document.getElementById('vpick_'+d.vend), other = document.getElementById('vpick_'+(d.vend==='from'?'to':'from')); other.hidden = true; o.hidden = !o.hidden; buzz(); qRoute(); return; }
+  if (d.vend){ const o = document.getElementById('vpick_'+d.vend), other = document.getElementById('vpick_'+(d.vend==='from'?'to':'from')); other.hidden = true; o.hidden = !o.hidden; buzz(); qRoute(); if (!o.hidden) setTimeout(()=>o.scrollIntoView({block:'nearest',behavior:'smooth'}),30); return; }
   if (d.vswap!==undefined){ const fk = pressed('q_from'), tk = pressed('q_to'); [['q_from',tk],['q_to',fk]].forEach(([g,v])=>document.querySelectorAll(`#${g} button[data-v]`).forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v))); t.classList.remove('spin'); void t.offsetWidth; t.classList.add('spin'); buzz(); qHint(); return; }
   if (d.vmax!==undefined){ const fk = pressed('q_from'); if (fk){ qAmt = (Math.floor(epDispo(fk)*100+1e-6)/100).toString().replace('.',','); qShow(true); } return; }
   if (d.v!==undefined && t.parentElement.matches('.seg,.chips,.swatches')){ const grp = t.closest('#q_env') || t.parentElement;
