@@ -2404,7 +2404,7 @@ function oReglages(){
     <div id="autoSnaps"></div>
     <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="backup">${ico('download')} Télécharger ma sauvegarde</button>
       <div class="btns"><button class="btn ghost sm" data-act="export">Copier en texte</button><button class="btn ghost sm" data-act="restore">Restaurer</button></div></div>
-    <div class="set-row set-col"><button class="btn ghost sm" data-act="prefs-reset">Rétablir les réglages</button><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
+    <div class="set-row set-col"><button class="btn ghost sm" data-act="sante">Contrôle des données</button><button class="btn ghost sm" data-act="prefs-reset">Rétablir les réglages</button><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
   </div></section>
 
   <section class="list about"><b>Socle</b><span class="small muted">Version 2.0</span><span class="small">Tes données restent sur ce téléphone.</span></section>`;
@@ -3168,6 +3168,7 @@ document.addEventListener('click', async e => {
       try{ await navigator.clipboard.writeText(txt); toast('Sauvegarde copiée. Colle-la dans tes notes.'); }
       catch(_){ openSheet('Ta sauvegarde','<p class="muted small">Sélectionne tout le texte et copie-le dans tes notes.</p><textarea id="exp" readonly></textarea>',null,null); const ta=document.getElementById('exp'); ta.value=txt; ta.select(); }
       return; }
+    case 'sante': return santeSheet();
     case 'prefs-reset': prefs = {...PREFS_DEF}; savePrefs(); reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; buzz(); render(); return toast('Réglages rétablis');
     case 'reset': return openSheet('Tout effacer ?','<p>Comptes, coffres, plan, dépenses et mouvements seront supprimés. Copie ta sauvegarde avant si tu veux pouvoir revenir en arrière.</p>', null, () => { S = addPack(blank()); closeSheet(); go('accueil'); commit('Données effacées'); });
   }
@@ -3216,6 +3217,55 @@ function toast(t, undo){ const el = document.getElementById('toast'); el.innerHT
 
 /* ---------- Automatisations ---------- */
 const balAt = (c, d) => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id && m.date<=d).reduce((t,m)=>t+m.montant,0);
+/* ---------- Anciennes données : intérêts regroupés par mois ---------- */
+function compactInt(){
+  const lim = shiftKey(curKey(), -3);
+  const old = S.mouvements.filter(m=>m.int && !m.arch && monthKey(m.date) < lim);
+  if (old.length < 40) return false;
+  const g = {}; old.forEach(m=>{ const k = m.compteId+'|'+monthKey(m.date); (g[k] ||= []).push(m); });
+  const ids = new Set(old.map(m=>m.id)); S.mouvements = S.mouvements.filter(m=>!ids.has(m.id));
+  Object.values(g).forEach(l=>{ const k = monthKey(l[0].date);
+    S.mouvements.push({id:uid(), date:k+'-'+String(daysIn(k)).padStart(2,'0'), montant:Math.round(l.reduce((t,m)=>t+m.montant,0)*100)/100, compteId:l[0].compteId, objId:null, note:'Intérêts', int:true, arch:true, auto:true, n:l.length}); });
+  return true;
+}
+/* ---------- Contrôle de santé des données ---------- */
+function santeScan(){
+  const out = [], cids = new Set(S.comptes.map(c=>c.id)), oids = new Set(S.objectifs.map(o=>o.id)), eids = new Set(S.enveloppes.map(e=>e.id));
+  const bad = S.mouvements.filter(m=>!Number.isFinite(m.montant) || !m.date);
+  if (bad.length) out.push({k:'nan', fix:true, t:`${bad.length} opération${bad.length>1?'s':''} illisible${bad.length>1?'s':''}`, s:'Montant ou date manquant : elle sera supprimée.'});
+  const badD = S.depenses.filter(d=>!Number.isFinite(d.montant) || !d.date);
+  if (badD.length) out.push({k:'nanD', fix:true, t:`${badD.length} dépense${badD.length>1?'s':''} illisible${badD.length>1?'s':''}`, s:'Montant ou date manquant : elle sera supprimée.'});
+  const orph = S.mouvements.filter(m=>!cids.has(m.compteId));
+  if (orph.length) out.push({k:'orph', fix:true, t:`${orph.length} opération${orph.length>1?'s':''} sur un compte supprimé`, s:'Elle sera supprimée.'});
+  const oo = S.mouvements.filter(m=>m.objId && !oids.has(m.objId));
+  if (oo.length) out.push({k:'oo', fix:true, t:`${oo.length} opération${oo.length>1?'s':''} d'un coffre supprimé`, s:"L'argent repasse en libre sur le compte épargne."});
+  const oe = S.depenses.filter(d=>d.envId && !eids.has(d.envId));
+  if (oe.length) out.push({k:'oe', fix:true, t:`${oe.length} dépense${oe.length>1?'s':''} d'une enveloppe supprimée`, s:'Elle passera « hors enveloppe ».'});
+  if (S.intLast && S.intLast > today()) out.push({k:'int', fix:true, t:"Date des intérêts dans le futur", s:'Elle sera remise à hier.'});
+  const vg = {}; S.mouvements.filter(m=>m.vir).forEach(m=>{ const k = m.date+'|'+Math.abs(m.montant).toFixed(2); vg[k] = (vg[k]||0)+Math.sign(m.montant); });
+  const vo = Object.values(vg).filter(v=>v!==0).length;
+  if (vo) out.push({k:'vir', fix:false, t:`${vo} virement${vo>1?'s':''} incomplet${vo>1?'s':''}`, s:"Une seule des deux écritures existe. Vérifie l'historique."});
+  const dg = {}; S.depenses.forEach(d=>{ const k = [d.date,d.montant,d.note||'',d.envId||''].join('|'); dg[k] = (dg[k]||0)+1; });
+  const dup = Object.values(dg).filter(v=>v>1).length;
+  if (dup) out.push({k:'dup', fix:false, t:`${dup} doublon${dup>1?'s':''} possible${dup>1?'s':''}`, s:'Même date, même montant, même nom. Supprime-en un si ce n\u2019est pas voulu.'});
+  const w = worst(); if (w < -0.004) out.push({k:'neg', fix:false, t:'Les coffres dépassent le solde épargne', s:`Il manque ${fmtA(-w)}. Fais un virement ou retire de l'argent d'un coffre.`});
+  const cc = S.comptes.find(c=>c.type==='courant'); if (cc && solde(cc) < -0.004) out.push({k:'cc', fix:false, t:'Le compte courant est négatif', s:fmtA(solde(cc))});
+  return out;
+}
+function santeFix(){
+  const cids = new Set(S.comptes.map(c=>c.id)), oids = new Set(S.objectifs.map(o=>o.id)), eids = new Set(S.enveloppes.map(e=>e.id));
+  S.mouvements = S.mouvements.filter(m=>Number.isFinite(m.montant) && m.date && cids.has(m.compteId));
+  S.depenses = S.depenses.filter(d=>Number.isFinite(d.montant) && d.date);
+  S.mouvements.forEach(m=>{ if (m.objId && !oids.has(m.objId)) m.objId = null; });
+  S.depenses.forEach(d=>{ if (d.envId && !eids.has(d.envId)) d.envId = null; });
+  if (S.intLast && S.intLast > today()) S.intLast = addDays(today(),-1);
+}
+function santeSheet(){
+  const l = santeScan(), nf = l.filter(x=>x.fix).length;
+  const body = l.length ? `<div class="list">${l.map(x=>`<div class="row"><span class="ico" style="--kc:var(${x.fix?'--k4':'--k5'})">${ico(x.fix?'bolt':'alert')}</span><span class="grow"><span class="t">${esc(x.t)}</span><span class="s">${esc(x.s)}</span></span></div>`).join('')}</div>`
+    : `<div class="panel dp-empty"><span class="ico" style="--kc:var(--good)">${ico('check')}</span><b>Tout est en ordre</b><span class="s muted">${S.comptes.length} compte${S.comptes.length>1?'s':''} · ${S.mouvements.length} opérations · ${S.depenses.length} dépenses vérifiées</span></div>`;
+  openSheet('Contrôle des données', body, nf ? ()=>{ santeFix(); closeSheet(); commit('Contrôle des données'); toast('Données corrigées'); } : null, null, nf ? `Corriger (${nf})` : '');
+}
 function interestRun(){
   if (S.example) return 0;
   const T = today(), y = addDays(T,-1); let n = 0;
@@ -3261,6 +3311,7 @@ function autoRun(){
     }
   }
   changed += interestRun();
+  if (compactInt()) changed++;
   if (changed && !S.example) persist();
   return changed;
 }
