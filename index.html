@@ -1156,6 +1156,23 @@ html[data-dens="compact"] .app{gap:20px!important}
 .vlist .epc-sep{margin-top:4px!important}
 #sf.picking #qkeys{display:none}
 #sf.picking #vmax,#sf.picking .field,#sf.picking #q_n{display:none}
+/* ---- v73 : réglages en menu */
+.set-menu{display:flex;flex-direction:column;gap:10px}
+.sm-item{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:20px;text-align:left;color:var(--ink);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--cc) 17%,var(--surface)),var(--surface) 75%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 22%,transparent);transition:transform .15s}
+.sm-item:active{transform:scale(.98)}
+.enter .sm-item{animation:dpin2 .5s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--i)*60ms)}
+.sm-item .ico,.set-title .ico{width:44px;height:44px;border-radius:15px;background:var(--cc,var(--kc))!important;color:#fff!important;display:grid;place-items:center;flex:none;box-shadow:0 7px 15px -6px var(--cc,var(--kc))}
+.sm-item .ico svg,.set-title .ico svg{width:22px;height:22px}
+.sm-item .grow{display:flex;flex-direction:column;min-width:0}
+.sm-item b{font-size:17px}
+.sm-item .s{font-size:13px;color:var(--muted)}
+.sm-item .chev{color:var(--muted);width:18px;height:18px}
+.set-back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font-weight:700;font-size:15px;padding:4px 2px;align-self:flex-start}
+.set-back svg{width:18px;height:18px}
+.set-title{display:flex;align-items:center;gap:12px;font-size:26px;margin:2px 0 4px}
+.set-title .ico{background:var(--kc)!important;box-shadow:0 7px 15px -6px var(--kc)}
+.sub-label{display:block;margin:18px 4px 8px}
 </style>
 
 <div id="scroll">
@@ -1908,7 +1925,7 @@ function vPlan(){
   const segs = [['Prélèvements fixes',pl.F,'--k3'],['Enveloppes',pl.E,'--k2'],...(pl.Pv>0?[['Achats prévus',pl.Pv,'--k4']]:[]),['Épargne automatique',pl.A,'--k1']];
   const ho = horsEnv(K);
   return `
-  <div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>
+  <div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${K>=shiftKey(curKey(),12)?'disabled':''}>${ico('right')}</button></div>
 
   <section class="section">
     <div class="panel bd-sal"><label for="revenu" class="label">Salaire reçu</label><span class="bd-inp"><input id="revenu" inputmode="decimal" value="${saisi?S.revenus[K]:''}" placeholder="${pl.R>0?fmt0(pl.R).replace(/\s?€/,''):'0'}" aria-label="Salaire reçu en ${monthName(K,{month:'long'})}"><span>€</span></span></div>
@@ -1916,7 +1933,7 @@ function vPlan(){
   </section>
 
   <section class="section">
-    <div class="sec-head"><h2>Ce mois-ci</h2></div>
+    <div class="sec-head"><h2>${isCur?'Ce mois-ci':monthName(K,{month:'long'}).replace(/^./,c=>c.toUpperCase())}</h2></div>
     ${(()=>{
       const off = S.planOff || {};
       const rows = [['F','Prélèvements',pl.F,'--k3','repeat'],['E','Enveloppes',pl.E,'--k2','wallet'],...(pl.Pv>0?[['Pv','Achats prévus',pl.Pv,'--k4','cart']]:[]),['A','Épargne auto',pl.A,'--k1','vault']];
@@ -1933,7 +1950,7 @@ function vPlan(){
   </section>
 
   ${isCur?bilanCta():''}
-  <button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b></span>${ico('right','chev')}</button>
+  ${K>curKey()?'':`<button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b></span>${ico('right','chev')}</button>`}
 
   <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard()}</section>
 
@@ -2440,48 +2457,36 @@ async function copierWidget(){
   if (!widgetCode){ toast('Script pas encore chargé, réessaie'); return; }
   try{ await navigator.clipboard.writeText(widgetCode); toast('Script copié'); }catch(_){ toast('Copie impossible, réessaie'); }
 }
+let setSec = null;
 function oReglages(){
   const nb = S.depenses.length + S.mouvements.length;
-  return `
-  ${backupDue()?`<button class="bilan-cta" data-act="backup"><span class="ico" style="--kc:var(--k2)">${ico('download')}</span><span class="grow"><b>Fais ta sauvegarde du mois</b><span class="small muted">Un fichier à garder, au cas où</span></span>${ico('right','chev')}</button>`:''}
-  <section class="set-group"><span class="label">Apparence</span><div class="list">
+  const AP = `<div class="list">
     <div class="set-row set-col"><span class="grow"><b>Couleur</b></span><div class="swatches" role="group" aria-label="Couleur de l'appli">${[['or','#C9A15A','Or'],['bleu','#3F7BE0','Bleu'],['vert','#2E9E6B','Vert'],['rose','#D6477A','Rose'],['violet','#7B5CE0','Violet']].map(([v,c,n])=>`<button type="button" class="swc" data-pref="accent" data-pv="${v}" aria-pressed="${prefs.accent===v}" aria-label="${n}" style="--sw:${c}"><i></i><span>${n}</span></button>`).join('')}</div></div>
     <div class="set-row set-col"><span class="grow"><b>Thème</b></span>${segPref('theme',[['auto','Auto'],['light','Clair'],['dark','Sombre']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Densité des listes</b></span>${segPref('dens',[['normal','Confortable'],['compact','Compacte']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Taille du texte</b></span>${segPref('text',[['normal','Normale'],['grand','Grande']])}</div>
     <div class="set-row"><span class="grow"><b>Réduire les animations</b></span>${togPref('motion','Réduire les animations')}</div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Préférences</span><div class="list">
+  </div>`, PF = `<div class="list">
     <div class="set-row set-col"><span class="grow"><b>Écran d'ouverture</b></span>${segPref('start',[['accueil','Accueil'],['plan','Budget'],['depenses','Dépenses'],['last','Dernier']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Dépenses : vue par défaut</b></span>${segPref('depView',[['cat','Catégories'],['ops','Opérations']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Le bouton + s'ouvre sur</b></span>${segPref('quickMode',[['dep','Dépense'],['ep','Ajout']])}</div>
     <div class="set-row"><span class="grow"><b>Bouton + discret</b><span class="small muted">Il s'efface quand tu fais défiler</span></span>${togPref('plusAuto','Bouton plus discret')}</div>
     <div class="set-row"><span class="grow"><b>Toujours afficher les centimes</b><span class="small muted">Partout, pas seulement dans les virements</span></span>${togPref('cents','Toujours afficher les centimes')}</div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Alertes</span><div class="list">
+  </div>`, AL = `<div class="list">
     <div class="set-row"><span class="grow"><b>Alertes sur l'accueil</b></span>${togPref('alertOn','Alertes sur l\'accueil')}</div>
     ${prefs.alertOn!==false?`<div class="set-row set-col"><span class="grow"><b>Enveloppe presque pleine à</b></span>${segPref('alertSeuil',[['70','70 %'],['85','85 %'],['100','100 %']])}</div>
     <div class="set-row set-col"><span class="grow"><b>Compte courant bas sous</b></span>${segPref('alertCourant',[['0','Jamais'],['50','50 €'],['100','100 €'],['200','200 €']])}</div>`:''}
-  </div></section>
-
-  <section class="set-group"><span class="label">Confidentialité</span><div class="list">
+  </div>`, CF = `<div class="list">
     <div class="set-row"><span class="grow"><b>Masquer les montants</b><span class="small muted">Floute tes chiffres maintenant (aussi avec l'œil en haut)</span></span><button class="tog" role="switch" aria-checked="${discret}" data-act="discret" aria-label="Masquer les montants"></button></div>
     <div class="set-row"><span class="grow"><b>Masqués à l'ouverture</b><span class="small muted">Tes montants sont floutés à chaque lancement</span></span>${togPref('discretStart','Masqués à l\'ouverture')}</div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Widget iPhone</span><div class="list">
+  </div>`;
+  const WD = `<div class="list">
     <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="wg-maj">Mettre à jour le widget</button><button class="btn ghost sm" data-act="wg-script">Copier le script (installation)</button>${syncCfg()?'<button class="btn ghost sm" data-act="wg-sync-off">Désactiver la mise à jour automatique</button>':'<button class="btn ghost sm" data-act="wg-sync">Activer la mise à jour automatique</button>'}</div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Rappels de virement</span><div class="list">
+  </div><span class="label sub-label">Rappels de virement</span><div class="list">
     <div class="set-row set-col" style="gap:10px"><span class="grow"><b>Prévenu la veille de chaque prélèvement</b><span class="small muted">Une notification à 18 h la veille, par exemple « Prélèvement demain : 29,99 € (Salle de sport) », pour te laisser virer l'argent du compte épargne vers ton compte courant.</span></span>
       <button class="btn" data-act="ics">${ico('plan')} Ajouter à mon Calendrier (${rappelsList().length})</button>
       <span class="small muted">Dans la fenêtre qui s'ouvre, choisis « Calendrier » puis « Ajouter tout ». Si tu modifies un prélèvement, refais la même chose : les rappels sont mis à jour, pas dupliqués.</span></div>
-  </div></section>
-
-  <section class="set-group"><span class="label">Données</span><div class="list">
+  </div>`, DN = `<div class="list">
     <div class="set-row"><span class="grow"><b>Dernière sauvegarde</b><span class="small muted">${S.lastBackup?longDate(S.lastBackup):'Jamais'} · ${nb} opération${nb>1?'s':''} enregistrée${nb>1?'s':''}</span></span></div>
     <div class="set-row"><span class="grow"><b>Rappel de sauvegarde</b><span class="small muted">Tous les 7 jours</span></span>${togPref('backupReminder','Rappel de sauvegarde')}</div>
     <div class="set-row"><span class="grow"><b>Copies automatiques</b><span class="small muted">Une par jour, 30 jours gardés</span></span></div>
@@ -2489,8 +2494,20 @@ function oReglages(){
     <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="backup">${ico('download')} Télécharger ma sauvegarde</button>
       <div class="btns"><button class="btn ghost sm" data-act="export">Copier en texte</button><button class="btn ghost sm" data-act="restore">Restaurer</button></div></div>
     <div class="set-row set-col"><button class="btn ghost sm" data-act="sante">Contrôle des données</button><button class="btn ghost sm" data-act="prefs-reset">Rétablir les réglages</button><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
-  </div></section>
-
+  </div>`;
+  const nom = {or:'Or',bleu:'Bleu',vert:'Vert',rose:'Rose',violet:'Violet'}, th = {auto:'thème auto',light:'clair',dark:'sombre'};
+  const secs = [
+    ['apparence','Apparence','pie','--k1', (nom[prefs.accent]||'Or')+' · '+(th[prefs.theme]||'thème auto'), AP],
+    ['prefs','Préférences','tools','--k2', 'Ouverture : '+({accueil:'Accueil',plan:'Budget',depenses:'Dépenses',last:'Dernier écran'}[prefs.start]||'Accueil'), PF],
+    ['alertes','Alertes','alert','--k4', prefs.alertOn!==false?'Activées':'Désactivées', AL],
+    ['confid','Confidentialité','eye','--k3', discret?'Montants masqués':'Montants visibles', CF],
+    ['rappels','Widget et rappels','plan','--k5', rappelsList().length+' rappel'+(rappelsList().length>1?'s':''), WD],
+    ['donnees','Données','download','--k6', 'Sauvegarde : '+(S.lastBackup?longDate(S.lastBackup):'jamais'), DN]];
+  const cur = secs.find(x=>x[0]===setSec);
+  if (cur) return `<button class="set-back" data-sset="">${ico('left')} Réglages</button><h2 class="set-title" style="--kc:var(${cur[3]})"><span class="ico">${ico(cur[2])}</span>${cur[1]}</h2><section class="set-group">${cur[5]}</section>`;
+  return `
+  ${backupDue()?`<button class="bilan-cta" data-act="backup"><span class="ico" style="--kc:var(--k2)">${ico('download')}</span><span class="grow"><b>Fais ta sauvegarde du mois</b><span class="small muted">Un fichier à garder, au cas où</span></span>${ico('right','chev')}</button>`:''}
+  <div class="set-menu">${secs.map(([k,n,ic,c,sm],i)=>`<button class="sm-item" data-sset="${k}" style="--cc:var(${c});--i:${i}"><span class="ico">${ico(ic)}</span><span class="grow"><b>${n}</b><span class="s">${esc(sm)}</span></span>${ico('right','chev')}</button>`).join('')}</div>
   <section class="list about"><b>Socle</b><span class="small muted">Version 2.0</span><span class="small">${syncCfg()?'Une copie chiffrée du widget est envoyée sur GitHub.':'Tes données restent sur ce téléphone.'}</span></section>`;
 }
 function oSauvegarde(){
@@ -2770,7 +2787,7 @@ function bilanSheet(k){
   const left = Math.round(envs.reduce((t,x)=>t+Math.max(0,x.e.plafond-x.s),0));
   const done = (S.bilans||{})[k];
   const msg = !envs.length ? 'Donne des plafonds à tes enveloppes pour suivre ton mois.' : score>=.8 ? 'Excellent mois, continue comme ça.' : score>=.5 ? 'Pas mal. Regarde les enveloppes qui ont dépassé.' : 'Mois difficile. Ajuste tes plafonds pour qu\'ils soient réalistes.';
-  const canSave = !isCur && left>0 && !done && S.comptes.length;
+  const canSave = k<curKey() && left>0 && !done && S.comptes.length;
   const top = donutData(k)[0];
   const col = score>=.8?'--good':score>=.5?'--warn':'--bad', lbl = !envs.length ? '' : score>=.8 ? ['good','Excellent'] : score>=.5 ? ['warn','Correct'] : ['bad','Difficile'];
   const tops = donutData(k).filter(x=>x.id!=='_fix').slice(0,3), mxs = tops[0] ? tops[0].s : 1, pdep = prevu>0 ? Math.min(1,dep/prevu) : 0;
@@ -3168,7 +3185,7 @@ function allDepSheet(){
 
 /* ---------- Événements ---------- */
 function toggleDiscret(){ discret = !discret; try{ localStorage.setItem(KEY+'.discret', discret?'1':'0'); }catch(_){} buzz(); render(); toast(discret?'Montants masqués':'Montants visibles'); }
-const go = t => { const same = t===tab; tab = t; if (t==='plan'||t==='depenses') viewK = curKey(); try{ localStorage.setItem(KEY+'.tab', tab); }catch(_){} buzz(); render(!same); try{ document.getElementById('scroll').scrollTo({top:0, behavior: same?'smooth':'auto'}); }catch(_){} };
+const go = t => { const same = t===tab; tab = t; if (t!=='outils') setSec = null; if (t==='plan'||t==='depenses') viewK = curKey(); try{ localStorage.setItem(KEY+'.tab', tab); }catch(_){} buzz(); render(!same); try{ document.getElementById('scroll').scrollTo({top:0, behavior: same?'smooth':'auto'}); }catch(_){} };
 document.addEventListener('click', async e => {
   const dd = e.target.closest && e.target.closest('[data-dday]');
   if (dd){ dpDay = dpDay===dd.dataset.dday ? null : dd.dataset.dday; buzz(); render(); return; }
@@ -3201,10 +3218,11 @@ document.addEventListener('click', async e => {
   if (d.prefTog){ prefs[d.prefTog] = !prefs[d.prefTog]; if (d.prefTog==='motion') reduced = prefs.motion || matchMedia('(prefers-reduced-motion: reduce)').matches; savePrefs(); buzz(); render(); return toast('Réglage enregistré'); }
   if (d.tab) return go(d.tab);
   if (d.outil){ outil = d.outil; buzz(); return render(true); }
+  if (d.sset!==undefined){ setSec = d.sset||null; buzz(); render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTo(0,0); return; }
   if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
   if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel) depPane = 'ops'; buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
-  if (d.month){ const n = shiftKey(viewK, +d.month); if (n<=curKey()){ viewK = n; sliceSel = null; dpDay = null; buzz(); render(true); } return; }
+  if (d.month){ const n = shiftKey(viewK, +d.month); if (n <= (tab==='plan' ? shiftKey(curKey(),12) : curKey())){ viewK = n; sliceSel = null; dpDay = null; buzz(); render(true); } return; }
   if (d.formule){ S.formule = d.formule; if (d.formule==='standard') S.prixFormule = 0; return commit('Formule ' + FORMULES[d.formule].nom); }
   if (d.mult){ S.auto.arrondis.mult = +d.mult; return commit(); }
   if (d.simmode){ S.sim.mode = d.simmode; return commit(); }
