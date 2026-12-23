@@ -1173,6 +1173,29 @@ html[data-dens="compact"] .app{gap:20px!important}
 .set-title{display:flex;align-items:center;gap:12px;font-size:26px;margin:2px 0 4px}
 .set-title .ico{background:var(--kc)!important;box-shadow:0 7px 15px -6px var(--kc)}
 .sub-label{display:block;margin:18px 4px 8px}
+/* ---- v77 : graphiques Dépenses plus soignés */
+.dp-ring{width:250px;height:250px}
+.dp-ring .slice{filter:drop-shadow(0 3px 5px rgba(0,0,0,.18))}
+.dp-ring .slb.dim{opacity:.3}
+.dp-big{font-size:40px}
+.dp-stats{gap:10px}
+.dp-st{align-items:flex-start;text-align:left;padding:12px 11px 11px;border-radius:22px;gap:2px;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--cc) 30%,var(--surface)) 0%,color-mix(in srgb,var(--cc) 8%,var(--surface)) 70%)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 32%,transparent),0 10px 20px -14px var(--cc)}
+.dp-st::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--cc) 45%,transparent),transparent 70%)}
+.dp-st .ico{width:34px;height:34px;border-radius:12px;margin-bottom:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--cc) 70%,#fff),var(--cc))!important;position:relative;z-index:1}
+.dp-st b{font-size:22px!important;line-height:1.1;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dp-sl{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);opacity:.62;margin-top:3px}
+.dp-ss{font-size:12.5px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-days{padding:14px 12px 12px!important}
+.dp-gt{font-size:9px;fill:var(--muted);font-weight:600}
+.dp-gx{font-size:10px;fill:var(--muted);font-weight:600}
+.dp-gx.now{fill:var(--accent);font-weight:800}
+.dp-avg{font-size:9.5px;font-weight:700;fill:var(--surface)}
+.dp-tip{font-size:11px;font-weight:700;fill:var(--accent-ink,#fff)}
+.dp-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dp-lg{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--cc) 16%,var(--surface-2));transition:opacity .2s}
+.dp-lg i{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.dp-lg.dim{opacity:.4}
 </style>
 
 <div id="scroll">
@@ -2006,18 +2029,33 @@ function dpList(q){
 function bindDp(){ const i = document.getElementById('dp_q'); if (i) i.addEventListener('input', e => { dpQ = e.target.value.trim(); document.getElementById('dp_list').innerHTML = dpList(dpQ); }); }
 /* barres empilées par catégorie, une par jour */
 function dpBars(K, moy, isCur, data){
-  const n = daysIn(K), td = isCur ? new Date().getDate() : n, by = Array.from({length:n},()=>({})), tot = Array(n).fill(0);
+  const n = daysIn(K), td = isCur ? new Date().getDate() : 0, by = Array.from({length:n},()=>({})), tot = Array(n).fill(0);
   S.depenses.forEach(d=>{ if (monthKey(d.date)!==K) return; const i = +d.date.slice(8,10)-1, id = depSlice(d); by[i][id] = (by[i][id]||0)+d.montant; tot[i] += d.montant; });
-  const W = 360, H = 112, B = 96, bw = W/n, max = Math.max(...tot, moy*1.2, 1), sd = dpDay ? +dpDay.slice(8,10) : 0;
-  const bars = by.map((o,i)=>{
-    const x = (i*bw+bw*.14).toFixed(1), w = (bw*.72).toFixed(1), dim = (sd && sd!==i+1) || (sliceSel && !o[sliceSel]) ? .22 : 1, fut = i+1>td;
-    let y = B+8, segs = '';
-    if (!tot[i]) segs = `<rect x="${x}" y="${B+5}" width="${w}" height="3" rx="1.5" style="fill:var(--line);opacity:${fut?.4:.9}"/>`;
-    else data.forEach(d=>{ const v = o[d.id]; if (!v) return; const h = Math.max(2.5, v/max*B); y -= h; segs += `<rect class="dpb" x="${x}" y="${y.toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="${Math.min(2.5,bw*.25).toFixed(1)}" style="fill:var(${cat(d.cat).k});animation-delay:${(i*18)}ms"/>`; });
-    return `<g style="opacity:${dim};transition:opacity .25s">${segs}</g><rect data-dday="${K}-${p2(i+1)}" x="${(i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`; }).join('');
-  const my = (B-moy/max*B+8).toFixed(1);
-  return `<svg viewBox="0 0 ${W} ${H}" class="dp-svg" role="img" aria-label="Dépenses jour par jour">${bars}<line x1="0" x2="${W}" y1="${my}" y2="${my}" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 4" pointer-events="none"/></svg>
-  <div class="dp-ax">${[1,Math.round(n/4)+1,Math.round(n/2)+1,Math.round(n*3/4)+1,n].map(x=>`<span>${x}</span>`).join('')}</div>`;
+  const W = 360, H = 150, T = 22, B = 92, base = T+B, bw = W/n, mx = Math.max(...tot, moy*1.25, 1), sd = dpDay ? +dpDay.slice(8,10) : 0;
+  const sb = Math.pow(10, Math.floor(Math.log10(mx)))/2, max = Math.max(sb*2, Math.ceil(mx/sb)*sb);
+  const Y = v => base - v/max*B;
+  let g = '';
+  for (let i=0;i<n;i++){ const wd = new Date(K+'-'+p2(i+1)+'T12:00').getDay(); if (wd===0||wd===6) g += `<rect x="${(i*bw).toFixed(1)}" y="${T-4}" width="${bw.toFixed(1)}" height="${B+8}" rx="${Math.min(4,bw/2).toFixed(1)}" style="fill:var(--ink);opacity:.035"/>`; }
+  [0.5,1].forEach(f=>{ const y = Y(max*f).toFixed(1); g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="2" y="${(+y-4).toFixed(1)}" text-anchor="start" class="dp-gt">${fmt0(max*f)}</text>`; });
+  g += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="1.4"/>`;
+  if (sd) g += `<rect x="${((sd-1)*bw-1).toFixed(1)}" y="${T-4}" width="${(bw+2).toFixed(1)}" height="${B+8}" rx="5" style="fill:var(--accent);opacity:.16"/>`;
+  by.forEach((o,i)=>{
+    const x = (i*bw+bw*.17).toFixed(1), w = (bw*.66).toFixed(1), dim = (sd && sd!==i+1) || (sliceSel && !o[sliceSel]) ? .25 : 1, fut = isCur && i+1>td, r = Math.min(3.2,bw*.3).toFixed(1);
+    if (!tot[i]){ g += `<circle cx="${(i*bw+bw/2).toFixed(1)}" cy="${base-3}" r="1.7" style="fill:var(--muted);opacity:${fut?.25:.5}"/>`; return; }
+    let y = base, segs = ''; const items = data.filter(d=>o[d.id]);
+    items.forEach((d,k)=>{ const h = Math.max(3, o[d.id]/max*B); y -= h; segs += `<rect class="dpb" x="${x}" y="${y.toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="${k===items.length-1?r:0.8}" style="fill:var(${cat(d.cat).k});animation-delay:${i*16}ms"/>`; });
+    g += `<g style="opacity:${dim};transition:opacity .25s">${segs}</g>`;
+  });
+  const my = Y(moy).toFixed(1);
+  g += `<line x1="0" x2="${W}" y1="${my}" y2="${my}" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="4 4" pointer-events="none"/>`;
+  g += `<g pointer-events="none"><rect x="${W-64}" y="${(+my-17).toFixed(1)}" width="62" height="16" rx="8" style="fill:var(--ink)"/><text x="${W-33}" y="${(+my-5.8).toFixed(1)}" text-anchor="middle" class="dp-avg">moy. ${fmt0(moy)}</text></g>`;
+  if (sd && tot[sd-1]){ const cx = Math.min(W-52, Math.max(52,(sd-.5)*bw)), ty = Math.max(2, Y(tot[sd-1])-30);
+    g += `<g pointer-events="none"><rect x="${(cx-50).toFixed(1)}" y="${ty.toFixed(1)}" width="100" height="22" rx="11" style="fill:var(--accent)"/><text x="${cx.toFixed(1)}" y="${(ty+15).toFixed(1)}" text-anchor="middle" class="dp-tip">${esc(dayShort(dpDay))} · ${fmt0(tot[sd-1])}</text></g>`; }
+  [1,8,15,22,29].filter(d=>d<=n).concat(n>29?[]:[n]).filter((d,k,a)=>a.indexOf(d)===k).forEach(d=>{ const t = d===td; g += `<text x="${((d-.5)*bw).toFixed(1)}" y="${base+16}" text-anchor="middle" class="dp-gx${t?' now':''}">${d}</text>`; });
+  if (td>0) g += `<circle cx="${((td-.5)*bw).toFixed(1)}" cy="${base+25}" r="2.6" style="fill:var(--accent)"/>`;
+  g += by.map((o,i)=>`<rect data-dday="${K}-${p2(i+1)}" x="${(i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="dp-svg" role="img" aria-label="Dépenses jour par jour">${g}</svg>
+  <div class="dp-legend">${data.slice(0,5).map(d=>`<button class="dp-lg ${sliceSel&&sliceSel!==d.id?'dim':''}" data-slice="${d.id}" style="--cc:var(${cat(d.cat).k})"><i></i>${esc(d.nom)}</button>`).join('')}</div>`;
 }
 function vDepenses(){
   const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
@@ -2032,15 +2070,17 @@ function vDepenses(){
   const topDay = Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0];
   const prev = S.depenses.filter(d=>monthKey(d.date)===PK && (!isCur || +d.date.slice(8,10)<=nd)).reduce((t,d)=>t+d.montant,0);
   const delta = prev>0 ? Math.round((tot-prev)/prev*100) : null;
-  const R = 78, C = 2*Math.PI*R, gap = data.length>1 ? 3 : 0; let off = 0;
-  const arcs = data.map((d,i)=>{ const len = d.s/tot*C, on = sel && sel.id===d.id;
-    const a = `<circle class="slice ${sel&&!on?'dim':''}" data-slice="${d.id}" cx="100" cy="100" r="${R}" transform="rotate(-90 100 100)" style="--i:${i};fill:none;stroke:var(${cat(d.cat).k});stroke-width:${on?27:19}" stroke-dasharray="${Math.max(0.5,len-gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
-    off += len; return a; }).join('');
+  const R = 78, C = 2*Math.PI*R, SW = 17, gap = data.length>1 ? 3.5 : 0; let off = 0, badges = '';
+  const arcs = `<circle cx="100" cy="100" r="${R}" fill="none" stroke-width="${SW}" style="stroke:var(--surface-3);opacity:.55"/><circle cx="100" cy="100" r="${R-24}" fill="none" stroke-width="1.5" stroke-dasharray="1.5 6" stroke-linecap="round" style="stroke:var(--ha);opacity:.35"/>` + data.map((d,i)=>{ const len = d.s/tot*C, on = sel && sel.id===d.id, dash = Math.max(0.6, len-gap);
+    const a = `<circle class="slice ${sel&&!on?'dim':''}" data-slice="${d.id}" cx="100" cy="100" r="${R}" transform="rotate(-90 100 100)" style="--i:${i};fill:none;stroke:var(${cat(d.cat).k});stroke-width:${on?SW+7:SW}" stroke-dasharray="${dash.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-(off+gap/2)).toFixed(2)}"/>`;
+    if (len/C >= .075){ const th = (off+len/2)/C*2*Math.PI - Math.PI/2, bx = 100+R*Math.cos(th)-7, by = 100+R*Math.sin(th)-7;
+      badges += `<g pointer-events="none" class="slb ${sel&&!on?'dim':''}"><circle cx="${(bx+7).toFixed(1)}" cy="${(by+7).toFixed(1)}" r="${on?12.5:10.5}" fill="#fff" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))"/>${ico(cat(d.cat).i).replace('<svg ',`<svg x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="14" height="14" style="color:var(${cat(d.cat).k})" `)}</g>`; }
+    off += len; return a; }).join('') + badges;
   const shown = sel ? sel.s : tot, glow = sel ? cat(sel.cat).k : cat(data[0].cat).k;
   const tiles = [
-    ['Par jour', fmt0(moy), 'plan', '--k2', ''],
-    ['Jour + cher', topDay?dayShort(topDay[0]):'—', 'bolt', '--k4', topDay?`data-dday="${topDay[0]}"`:''],
-    ['Plus grosse', fmt0(big.montant), 'bag', '--k5', `data-edit-dep="${big.id}"`]];
+    ['Par jour', fmt0(moy), 'sur '+nd+' jour'+(nd>1?'s':''), 'plan', '--k2', ''],
+    ['Jour + cher', topDay?dayShort(topDay[0]):'—', topDay?fmt0(topDay[1]):'', 'bolt', '--k4', topDay?`data-dday="${topDay[0]}"`:''],
+    ['Plus grosse', fmt0(big.montant), big.note || ((S.enveloppes.find(x=>x.id===big.envId)||{}).nom) || 'Dépense', 'bag', '--k5', `data-edit-dep="${big.id}"`]];
   const dayPill = dpDay ? `<button class="pill dp-daypill num" data-dday="${dpDay}">${dayShort(dpDay)} · ${fmt0(byDay[dpDay]||0)} ✕</button>` : `<span class="pill num">moy. ${fmt0(moy)}</span>`;
   const chips = (sel?`<button class="dp-chip" data-dcat="${sel.id}" style="--cc:var(${cat(sel.cat).k})"><i></i>${esc(sel.nom)}<span>✕</span></button>`:'') + (dpDay?`<button class="dp-chip" data-dday="${dpDay}" style="--cc:var(--k4)"><i></i>${dayLabel(dpDay)}<span>✕</span></button>`:'');
   const catsHtml = `<div class="dp-cats">${data.map((d,i)=>{ const p = d.s/tot*100; return `<button class="dp-cat ${sel&&sel.id===d.id?'on':''}" data-dcat="${d.id}" style="--cc:var(${cat(d.cat).k});--i:${i}">${catIco(d.cat)}<span class="grow"><span class="t">${esc(d.nom)}</span><span class="s">${d.n} opération${d.n>1?'s':''}</span></span><span class="dp-r"><b class="amt num">${fmt0(d.s)}</b><em>${Math.round(p)} %</em></span><span class="dp-bar"><i style="width:${p.toFixed(1)}%"></i></span></button>`; }).join('')}</div>`;
@@ -2052,7 +2092,7 @@ function vDepenses(){
     <div class="dp-ring"><svg viewBox="0 0 200 200" role="img" aria-label="Répartition des dépenses">${arcs}</svg>
       <div class="dp-mid"><span class="label">${sel?esc(sel.nom.length>18?sel.nom.slice(0,17)+'…':sel.nom):'Dépensé'}</span><b class="dp-big num" data-n="${shown}" data-f="eur0" data-k="dpTot">${fmt0(shown)}</b><span class="dp-sub">${sel?Math.round(sel.s/tot*100)+' % · '+sel.n+' achat'+(sel.n>1?'s':''):monthName(K,{month:'long'})}</span></div></div>
     ${delta!==null?`<span class="dp-pill ${delta>0?'up':'down'}">${ico(delta>0?'up':'down')}${Math.abs(delta)>200?(tot>prev?'+':'−')+fmt0(Math.abs(tot-prev)):(delta>0?'+':'')+delta+' %'} vs ${shortMonth(PK)}${isCur?' (même période)':''}</span>`:''}
-    <div class="dp-stats">${tiles.map(([l,v,i,c,a])=>`<${a?'button':'div'} class="dp-st" ${a} style="--cc:var(${c})"><span class="ico">${ico(i)}</span><span class="label">${l}</span><b class="num dp-amt">${v}</b></${a?'button':'div'}>`).join('')}</div>
+    <div class="dp-stats">${tiles.map(([l,v,sub,i,c,a])=>`<${a?'button':'div'} class="dp-st" ${a} style="--cc:var(${c})"><span class="ico">${ico(i)}</span><b class="num dp-amt">${v}</b><span class="dp-sl">${l}</span><span class="dp-ss dp-amt">${esc(sub)}</span></${a?'button':'div'}>`).join('')}</div>
   </div>
   <section class="section"><div class="sec-head"><h2>Jour par jour</h2>${dayPill}</div><div class="panel dp-days">${dpBars(K, moy, isCur, data)}</div></section>
   <div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${[['cat','Catégories'],['ops','Opérations']].map(([k,n])=>`<button data-dpane="${k}" aria-pressed="${depPane===k}">${n}</button>`).join('')}</div>
