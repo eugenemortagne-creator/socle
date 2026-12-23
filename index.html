@@ -1791,7 +1791,8 @@ function vAccueil(){
   <section class="section">
     <div class="sec-head"><h2>Mes coffres</h2><button class="link" data-tab="coffres">Tout voir</button></div>
     ${(()=>{ const shown = S.objectifs.slice(0,4); return `<div class="vault-grid">${shown.map(vaultMini).join('')}<button class="vault-mini add${shown.length%2===0?' wide':''}" data-act="new-goal">${ico('plus')}<span>Nouveau coffre</span></button></div>`; })()}
-  </section>`;
+  </section>
+  <button class="btn ghost" data-act="wg-maj">Mettre à jour le widget</button>`;
 }
 
 function monthDual(K){
@@ -2360,6 +2361,25 @@ async function envoyerRappels(){
   }catch(e){ if (e && e.name==='AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'socle-rappels.ics'; document.body.appendChild(a); a.click(); a.remove();
 }
+/* ---------- Widget iPhone (Scriptable) ---------- */
+let widgetCode = '';
+fetch('./widget.js').then(r=>r.ok?r.text():'').then(t=>{ widgetCode = t; }).catch(()=>{});
+function widgetData(){
+  const K = curKey(), now = new Date(), court = d => d.slice(8,10)+'/'+d.slice(5,7);
+  return { socle:1, mois:K, maj: court(today())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),
+    total: roundUp2(S.depenses.filter(d=>monthKey(d.date)===K).reduce((t,d)=>t+d.montant,0)),
+    env: S.enveloppes.filter(e=>e.plafond>0).map(e=>({nom:e.nom, plafond:e.plafond, depense:roundUp2(spent(e.id,K))})).sort((a,b)=>b.depense/b.plafond - a.depense/a.plafond).slice(0,4),
+    dep: [...S.depenses].reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).map(d=>({date:court(d.date), nom:d.note || (S.enveloppes.find(e=>e.id===d.envId)||{}).nom || 'Dépense', montant:d.montant})),
+    fixes: S.fixes.filter(f=>(f.freq||'mois')==='mois' && f.montant>0).map(f=>({nom:f.nom, montant:f.montant, jour:f.jour})) };
+}
+async function majWidget(){
+  try{ await navigator.clipboard.writeText(JSON.stringify(widgetData())); }catch(_){ toast('Copie impossible, réessaie'); return; }
+  location.href = 'scriptable:///run/Socle';
+}
+async function copierWidget(){
+  if (!widgetCode){ toast('Script pas encore chargé, réessaie'); return; }
+  try{ await navigator.clipboard.writeText(widgetCode); toast('Script copié'); }catch(_){ toast('Copie impossible, réessaie'); }
+}
 function oReglages(){
   const nb = S.depenses.length + S.mouvements.length;
   return `
@@ -2389,6 +2409,10 @@ function oReglages(){
   <section class="set-group"><span class="label">Confidentialité</span><div class="list">
     <div class="set-row"><span class="grow"><b>Masquer les montants</b><span class="small muted">Floute tes chiffres maintenant (aussi avec l'œil en haut)</span></span><button class="tog" role="switch" aria-checked="${discret}" data-act="discret" aria-label="Masquer les montants"></button></div>
     <div class="set-row"><span class="grow"><b>Masqués à l'ouverture</b><span class="small muted">Tes montants sont floutés à chaque lancement</span></span>${togPref('discretStart','Masqués à l\'ouverture')}</div>
+  </div></section>
+
+  <section class="set-group"><span class="label">Widget iPhone</span><div class="list">
+    <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="wg-maj">Mettre à jour le widget</button><button class="btn ghost sm" data-act="wg-script">Copier le script (installation)</button></div>
   </div></section>
 
   <section class="set-group"><span class="label">Rappels de virement</span><div class="list">
@@ -3149,6 +3173,8 @@ document.addEventListener('click', async e => {
     case 'import-csv': return importSheet();
     case 'backup': return saveFile();
     case 'ics': return envoyerRappels();
+    case 'wg-maj': return majWidget();
+    case 'wg-script': return copierWidget();
     case 'restore': return restoreFile();
     case 'plan-toggle': { const k = d.pk; S.planOff = S.planOff || {}; if (S.planOff[k]) delete S.planOff[k]; else S.planOff[k] = true; buzz(8); return commit(); }
     case 'bilan': return bilanSheet(viewK);
