@@ -1670,7 +1670,7 @@ function plan(k=curKey()){
 /* ---------- Sauvegarde (sur ce téléphone) ---------- */
 let docRef=null, writing=false, again=false, timer=null;
 function setSync(state, text){ document.getElementById('sync').innerHTML = `<span class="dot ${state}"></span><span>${text}</span>`; }
-function persist(){ S.updatedAt = Date.now(); writeLocal(); clearTimeout(persist.t); persist.t = setTimeout(snapSave, 3000); }
+function persist(){ S.updatedAt = Date.now(); writeLocal(); syncSoon(); clearTimeout(persist.t); persist.t = setTimeout(snapSave, 3000); }
 const idbOpen = () => new Promise((res,rej)=>{ try{ const r = indexedDB.open('socle-bak',1); r.onupgradeneeded = () => r.result.createObjectStore('snap',{keyPath:'day'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } });
 async function snapSave(){
   if (S.example) return;
@@ -2364,6 +2364,64 @@ async function envoyerRappels(){
 /* ---------- Widget iPhone (Scriptable) ---------- */
 let widgetCode = '';
 fetch('./widget.js').then(r=>r.ok?r.text():'').then(t=>{ widgetCode = t; }).catch(()=>{});
+/* ---------- Mise à jour automatique du widget (chiffrée, via un Gist secret GitHub) ---------- */
+var syncT = null, syncSent = '';
+const SYNC_KEY = KEY + '.sync';
+function syncCfg(){ try{ return JSON.parse(localStorage.getItem(SYNC_KEY)||'null'); }catch(_){ return null; } }
+function chacha(key, nonce, data){
+  const le = (b,i) => (b[i] | b[i+1]<<8 | b[i+2]<<16 | b[i+3]<<24) >>> 0, rot = (v,n) => (v<<n | v>>>(32-n)) >>> 0;
+  const st = [0x61707865,0x3320646e,0x79622d32,0x6b206574];
+  for (let i=0;i<8;i++) st.push(le(key,i*4));
+  st.push(1, le(nonce,0), le(nonce,4), le(nonce,8));
+  const out = [];
+  for (let o=0;o<data.length;o+=64){
+    const x = st.slice();
+    const qr = (a,b,c,d) => { x[a]=(x[a]+x[b])>>>0; x[d]=rot(x[d]^x[a],16); x[c]=(x[c]+x[d])>>>0; x[b]=rot(x[b]^x[c],12); x[a]=(x[a]+x[b])>>>0; x[d]=rot(x[d]^x[a],8); x[c]=(x[c]+x[d])>>>0; x[b]=rot(x[b]^x[c],7); };
+    for (let i=0;i<10;i++){ qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15); qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14); }
+    for (let i=0;i<64 && o+i<data.length;i++) out.push(data[o+i] ^ (((x[i>>2]+st[i>>2])>>>0) >>> (8*(i%4)) & 255));
+    st[12]++;
+  }
+  return out;
+}
+const b64 = a => btoa(String.fromCharCode(...a));
+const unb64 = t => [...atob(t)].map(c=>c.charCodeAt(0));
+function chiffrer(obj, key){
+  const nonce = [...crypto.getRandomValues(new Uint8Array(12))];
+  return b64(nonce.concat(chacha(unb64(key), nonce, [...new TextEncoder().encode(JSON.stringify(obj))])));
+}
+const gh = (token, path, method, body) => fetch('https://api.github.com/gists'+path, {method, keepalive:true, headers:{Authorization:'Bearer '+token, Accept:'application/vnd.github+json'}, body:body&&JSON.stringify(body)});
+async function syncPush(){
+  clearTimeout(syncT);
+  const c = syncCfg(); if (!c || S.example) return;
+  const data = widgetData(), sig = JSON.stringify({...data, maj:''});
+  if (sig===syncSent) return;
+  syncSent = sig;
+  try{ const r = await gh(c.token, '/'+c.gist, 'PATCH', {files:{'socle.txt':{content:chiffrer(data, c.key)}}}); if (!r.ok) throw 0; }
+  catch(_){ syncSent = ''; }
+}
+function syncSoon(){ clearTimeout(syncT); syncT = setTimeout(syncPush, 2000); }
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') syncPush(); else syncSoon(); });
+setTimeout(syncSoon, 0);
+function syncSheet(){
+  openSheet('Mise à jour automatique', `<div class="field"><label for="sy_t">Jeton GitHub</label><input id="sy_t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…"></div>
+    <a class="link" href="https://github.com/settings/tokens/new?scopes=gist&description=Widget%20Socle" target="_blank" rel="noopener">Créer le jeton sur GitHub</a>`,
+  async () => {
+    const token = val('sy_t').trim(); if (!token) return err('Colle ton jeton.');
+    const key = b64([...crypto.getRandomValues(new Uint8Array(32))]);
+    try{
+      const r = await gh(token, '', 'POST', {public:false, description:'Widget Socle (chiffré)', files:{'socle.txt':{content:chiffrer(widgetData(), key)}}});
+      if (!r.ok) return err('GitHub refuse ce jeton. Vérifie que la case « gist » est cochée.');
+      localStorage.setItem(SYNC_KEY, JSON.stringify({token, key, gist:(await r.json()).id}));
+    }catch(_){ return err('Pas de connexion à GitHub.'); }
+    closeSheet(); render(); toast('Activé : touche « Mettre à jour le widget » une fois');
+  }, null, 'Activer');
+}
+async function syncOff(){
+  const c = syncCfg(); if (!c) return;
+  try{ const r = await gh(c.token, '/'+c.gist, 'DELETE'); if (!r.ok && r.status!==404) throw 0; }
+  catch(_){ toast('Copie en ligne non supprimée, réessaie avec du réseau'); return; }
+  localStorage.removeItem(SYNC_KEY); syncSent = ''; render(); toast('Désactivé, copie en ligne supprimée');
+}
 function widgetData(){
   const K = curKey(), now = new Date(), court = d => d.slice(8,10)+'/'+d.slice(5,7);
   return { socle:1, mois:K, maj: court(today())+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),
@@ -2373,7 +2431,9 @@ function widgetData(){
     fixes: S.fixes.filter(f=>(f.freq||'mois')==='mois' && f.montant>0).map(f=>({nom:f.nom, montant:f.montant, jour:f.jour})) };
 }
 async function majWidget(){
-  try{ await navigator.clipboard.writeText(JSON.stringify(widgetData())); }catch(_){ toast('Copie impossible, réessaie'); return; }
+  const c = syncCfg(), data = widgetData();
+  if (c) data.sync = {gist:c.gist, key:c.key};
+  try{ await navigator.clipboard.writeText(JSON.stringify(data)); }catch(_){ toast('Copie impossible, réessaie'); return; }
   location.href = 'scriptable:///run/Socle';
 }
 async function copierWidget(){
@@ -2412,7 +2472,7 @@ function oReglages(){
   </div></section>
 
   <section class="set-group"><span class="label">Widget iPhone</span><div class="list">
-    <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="wg-maj">Mettre à jour le widget</button><button class="btn ghost sm" data-act="wg-script">Copier le script (installation)</button></div>
+    <div class="set-row set-col" style="gap:10px"><button class="btn" data-act="wg-maj">Mettre à jour le widget</button><button class="btn ghost sm" data-act="wg-script">Copier le script (installation)</button>${syncCfg()?'<button class="btn ghost sm" data-act="wg-sync-off">Désactiver la mise à jour automatique</button>':'<button class="btn ghost sm" data-act="wg-sync">Activer la mise à jour automatique</button>'}</div>
   </div></section>
 
   <section class="set-group"><span class="label">Rappels de virement</span><div class="list">
@@ -2431,7 +2491,7 @@ function oReglages(){
     <div class="set-row set-col"><button class="btn ghost sm" data-act="sante">Contrôle des données</button><button class="btn ghost sm" data-act="prefs-reset">Rétablir les réglages</button><button class="btn danger sm" data-act="reset">Tout effacer</button></div>
   </div></section>
 
-  <section class="list about"><b>Socle</b><span class="small muted">Version 2.0</span><span class="small">Tes données restent sur ce téléphone.</span></section>`;
+  <section class="list about"><b>Socle</b><span class="small muted">Version 2.0</span><span class="small">${syncCfg()?'Une copie chiffrée du widget est envoyée sur GitHub.':'Tes données restent sur ce téléphone.'}</span></section>`;
 }
 function oSauvegarde(){
   return `<section class="panel">
@@ -3175,6 +3235,8 @@ document.addEventListener('click', async e => {
     case 'ics': return envoyerRappels();
     case 'wg-maj': return majWidget();
     case 'wg-script': return copierWidget();
+    case 'wg-sync': return syncSheet();
+    case 'wg-sync-off': return syncOff();
     case 'restore': return restoreFile();
     case 'plan-toggle': { const k = d.pk; S.planOff = S.planOff || {}; if (S.planOff[k]) delete S.planOff[k]; else S.planOff[k] = true; buzz(8); return commit(); }
     case 'bilan': return bilanSheet(viewK);

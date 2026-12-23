@@ -9,7 +9,34 @@ if (config.runsInApp) {
   } catch (e) {}
 }
 
-const data = fm.fileExists(path) ? JSON.parse(fm.readString(path)) : null
+let data = fm.fileExists(path) ? JSON.parse(fm.readString(path)) : null
+function chacha(key, nonce, data){
+  const le = (b,i) => (b[i] | b[i+1]<<8 | b[i+2]<<16 | b[i+3]<<24) >>> 0, rot = (v,n) => (v<<n | v>>>(32-n)) >>> 0;
+  const st = [0x61707865,0x3320646e,0x79622d32,0x6b206574];
+  for (let i=0;i<8;i++) st.push(le(key,i*4));
+  st.push(1, le(nonce,0), le(nonce,4), le(nonce,8));
+  const out = [];
+  for (let o=0;o<data.length;o+=64){
+    const x = st.slice();
+    const qr = (a,b,c,d) => { x[a]=(x[a]+x[b])>>>0; x[d]=rot(x[d]^x[a],16); x[c]=(x[c]+x[d])>>>0; x[b]=rot(x[b]^x[c],12); x[a]=(x[a]+x[b])>>>0; x[d]=rot(x[d]^x[a],8); x[c]=(x[c]+x[d])>>>0; x[b]=rot(x[b]^x[c],7); };
+    for (let i=0;i<10;i++){ qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15); qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14); }
+    for (let i=0;i<64 && o+i<data.length;i++) out.push(data[o+i] ^ (((x[i>>2]+st[i>>2])>>>0) >>> (8*(i%4)) & 255));
+    st[12]++;
+  }
+  return out;
+}
+// Mise à jour automatique : récupère la copie chiffrée envoyée par Socle
+if (data && data.sync) {
+  try {
+    const req = new Request('https://api.github.com/gists/' + data.sync.gist)
+    req.timeoutInterval = 8
+    const txt = (await req.loadJSON()).files['socle.txt'].content
+    const raw = Data.fromBase64String(txt).getBytes()
+    const clear = chacha(Data.fromBase64String(data.sync.key).getBytes(), raw.slice(0, 12), raw.slice(12))
+    const d = JSON.parse(decodeURIComponent(clear.map(b => '%' + (b < 16 ? '0' : '') + b.toString(16)).join('')))
+    if (d.socle === 1) { d.sync = data.sync; data = d; fm.writeString(path, JSON.stringify(d)) }
+  } catch (e) {}
+}
 
 const C = {
   ink: new Color('#F6F1E7'), muted: new Color('#9C968A'), gold: new Color('#D9B56B'),
@@ -67,6 +94,7 @@ function nextDue(jour) {
 
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 const w = new ListWidget()
+w.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000)
 const g = new LinearGradient()
 g.colors = [new Color('#2A2418'), new Color('#121316')]
 g.locations = [0, 1]
