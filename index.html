@@ -1710,6 +1710,19 @@ function guardSheet(apres, isRet, doit){
     <button type="button" class="g-link" data-min-edit="1">Changer mon minimum</button>`,
   () => { if (!document.getElementById('g_ok').checked) return err('Coche la case pour valider.'); closeSheet(); doit(); }, null, 'Valider quand même');
 }
+function autoSheet(){
+  const p = S.auto.programme;
+  openSheet('Épargne automatique', `
+    <div class="field"><label for="ae_m">Montant</label><input id="ae_m" inputmode="decimal" value="${p.montant||''}" placeholder="Ex. 1500"></div>
+    <div class="field"><label for="ae_f">Fréquence</label><select id="ae_f">${[['mois','par mois'],['semaine','par semaine'],['jour','par jour']].map(([k,l])=>`<option value="${k}" ${p.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label for="ae_o">Vers le coffre</label><select id="ae_o">${opt(S.objectifs,p.objId,'Aucun')}</select></div>`,
+  () => {
+    const m = num(val('ae_m')); if (!(m>0)) return err('Indique un montant.');
+    p.montant = m; p.frequence = val('ae_f'); p.objId = val('ae_o')||null;
+    if (!p.actif){ p.actif = true; if (!p.next){ p.next = today(); p.jour = new Date().getDate(); } }
+    closeSheet(); commit('Épargne automatique : '+fmt0(m));
+  }, p.actif ? () => { p.actif = false; delete p.next; delete p.echec; closeSheet(); commit('Épargne automatique désactivée'); } : null, 'Enregistrer');
+}
 function minimumSheet(){
   const cur = S.minimum || {nom:'Mon projet', montant:''};
   openSheet('Épargne minimum du mois', `
@@ -1742,7 +1755,7 @@ function minCard(){
 }
 
 function plan(k=curKey()){
-  const R = revenuMois(k), F = totalFixes(), E = totalEnv(), A = autoMensuel().total, Pv = provPrevus(k);
+  const R = revenuMois(k), F = totalFixes(), E = totalEnv(), A = autoMensuel().p, Pv = provPrevus(k);
   return {R, F, E, A, Pv, libre:R-F-E-A-Pv, capacite:R-F-E-Pv};
 }
 
@@ -2007,7 +2020,8 @@ function vPlan(){
         <b class="bd-big num ${libre<0?'neg':''}" data-n="${libre}" data-f="eur0" data-k="libre">${fmt0(libre)}</b>
         <div class="bd-stack">${kept.map(([k,n,v,c])=>`<i style="width:${pct(v).toFixed(2)}%;background:var(${c})"></i>`).join('')}</div>
         <div class="bd-tiles">${rows.filter(r=>r[2]>0.004).map(tile).join('')}</div>
-      </div>`;
+      </div>
+      ${(()=>{ const pg = S.auto.programme, fr = {jour:'par jour',semaine:'par semaine',mois:'par mois'}[pg.frequence]||''; return `<button class="bd-add" data-act="auto-edit"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><b>${pg.actif?'Épargne automatique · '+fmt0(pg.montant)+' '+fr:'Programmer une épargne automatique'}</b></button>`; })()}`;
     })()}
   </section>
 
@@ -3380,6 +3394,7 @@ document.addEventListener('click', async e => {
     case 'new-fixe': return fixeSheet();
     case 'new-prevu': return prevuSheet();
     case 'minimum': return minimumSheet();
+    case 'auto-edit': return autoSheet();
     case 'history': return historySheet();
     case 'all-dep': return allDepSheet();
     case 'sim-plan': S.sim.mensuel = Math.min(1500, Math.round(plan().capacite/10)*10); return commit();
