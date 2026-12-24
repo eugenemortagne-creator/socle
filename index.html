@@ -1680,13 +1680,13 @@ function boughtSheet(p){
 const minOn = () => !!(S.minimum && S.minimum.montant > 0);
 let guardEnv = null;
 /* Épargne du mois = salaire − prélèvements − achats prévus − enveloppes (plafond, ou plus si dépassé) − dépenses hors budget */
-function epargneDetail(){
-  const K = curKey(), pl = plan(K); if (!(pl.R>0)) return null;
+function epargneDetail(K=curKey()){
+  const pl = plan(K); if (!(pl.R>0)) return null;
   let env = 0; S.enveloppes.forEach(e=>{ const sp = spent(e.id,K); env += e.plafond>0 ? Math.max(e.plafond, sp) : sp; });
   return {R:pl.R, F:pl.F, env, autres:horsEnv(K)+pl.Pv};
 }
-function epargneMois(extra=0, envId=null, ret=0){
-  const K = curKey(), pl = plan(K); if (!(pl.R>0)) return null;
+function epargneMois(extra=0, envId=null, ret=0, K=curKey()){
+  const pl = plan(K); if (!(pl.R>0)) return null;
   let used = horsEnv(K) + (envId ? 0 : extra);
   S.enveloppes.forEach(e=>{ const sp = spent(e.id,K) + (e.id===envId ? extra : 0); used += e.plafond>0 ? Math.max(e.plafond, sp) : sp; });
   return pl.R - pl.F - pl.Pv - used - ret;
@@ -1736,14 +1736,14 @@ function minimumSheet(){
     S.minimum = {nom: val('mn_n').trim() || 'Mon projet', montant:m}; closeSheet(); commit(`Minimum fixé à ${fmt0(m)} par mois`);
   }, S.minimum ? () => { delete S.minimum; closeSheet(); commit('Minimum désactivé'); } : null);
 }
-function minCard(){
+function minCard(K=curKey()){
   if (!minOn()) return `<button class="bd-add" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><b>Fixer une épargne minimum</b></button>`;
-  const m = S.minimum.montant, p = epargneMois(), nom = esc(S.minimum.nom||'Mon projet');
-  if (p===null) return `<button class="panel bd-min" data-act="minimum"><span class="bd-min-top"><span class="label">${nom}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire du mois</span></button>`;
-  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = epargneDetail() || {R:0,F:0,env:0,autres:0};
+  const m = S.minimum.montant, p = epargneMois(0,null,0,K), nom = esc(S.minimum.nom||'Mon projet');
+  if (p===null) return `<button class="panel bd-min" data-act="minimum"><span class="bd-min-top"><span class="label">${nom}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire de ${monthName(K,{month:'long'})}</span></button>`;
+  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = epargneDetail(K) || {R:0,F:0,env:0,autres:0};
   const ln = (t,v,strong,neg) => `<span class="min-ln"><span>${t}</span><b class="num">${neg?'− ':''}${fmt0(v)}</b></span>`;
   return `<button class="panel bd-min" data-act="minimum">
-    <span class="bd-min-top"><span class="label">${nom}</span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Pas atteint'}</span></span>
+    <span class="bd-min-top"><span class="label">${nom} · ${monthName(K,{month:'long'})}</span><span class="pill ${ok?'good':'bad'}">${K>curKey()?(ok?'Prévu atteint':'Prévu non atteint'):ok?'Atteint':'Pas atteint'}</span></span>
     <span class="bd-min-big"><b class="num" style="${p<0?'color:var(--bad)':''}">${p<0?'− ':''}${fmt0(Math.abs(p))}</b><span>sur ${fmt0(m)}</span></span>
     <span class="bar" style="--gc:var(${ok?'--good':'--bad'})"><i style="width:${(r*100).toFixed(1)}%"></i></span>
     <span class="min-calc bd-calc">
@@ -2029,7 +2029,7 @@ function vPlan(){
   ${isCur?bilanCta():''}
   ${K>curKey()?'':`<button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b></span>${ico('right','chev')}</button>`}
 
-  <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard()}</section>
+  <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard(K)}</section>
 
   <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
 
