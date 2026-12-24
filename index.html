@@ -2020,8 +2020,7 @@ function vPlan(){
         <b class="bd-big num ${libre<0?'neg':''}" data-n="${libre}" data-f="eur0" data-k="libre">${fmt0(libre)}</b>
         <div class="bd-stack">${kept.map(([k,n,v,c])=>`<i style="width:${pct(v).toFixed(2)}%;background:var(${c})"></i>`).join('')}</div>
         <div class="bd-tiles">${rows.filter(r=>r[2]>0.004).map(tile).join('')}</div>
-      </div>
-      ${(()=>{ const pg = S.auto.programme, fr = {jour:'par jour',semaine:'par semaine',mois:'par mois'}[pg.frequence]||''; return `<button class="bd-add" data-act="auto-edit"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><b>${pg.actif?'Épargne automatique · '+fmt0(pg.montant)+' '+fr:'Programmer une épargne automatique'}</b></button>`; })()}`;
+      </div>`;
     })()}
   </section>
 
@@ -2286,9 +2285,7 @@ function vRevolut(){
       <div class="rv-tile${prog.actif?' on':''}" style="--cc:var(--k1)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><button class="tog" role="switch" aria-checked="${prog.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div><b>Virement programmé</b><span class="small muted">${prog.actif && prog.echec ? '<span style="color:var(--bad)">Solde insuffisant</span>' : prog.actif ? fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]) : 'Désactivé'}</span></div>
       <div class="rv-tile${arr.actif?' on':''}" style="--cc:var(--k3)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k3)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers l\'épargne' : 'Désactivée'}</span></div>
     </div>
-    ${prog.actif?`<div class="panel rv-cfg"><span class="label">Virement programmé</span>
-      <div class="rv-cfg-row"><input id="progM" inputmode="decimal" value="${prog.montant}" aria-label="Montant"><select id="progF" aria-label="Fréquence">${[['jour','par jour'],['semaine','par semaine'],['mois','par mois']].map(([k,l])=>`<option value="${k}" ${prog.frequence===k?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div class="rv-cfg-row"><label class="field"><span class="lbl">Prochain virement</span><input id="progNext" type="date" value="${prog.next||today()}"></label><label class="field"><span class="lbl">Vers le coffre</span><select id="progObj">${opt(S.objectifs,prog.objId,'Aucun')}</select></label></div></div>`:''}
+    <button class="bd-add" data-act="auto-edit"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><b>${prog.actif?'Modifier : '+fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]||''):'Programmer un virement'}</b></button>
     ${arr.actif?`<div class="panel rv-cfg"><span class="label">Petite monnaie</span>
       <div class="seg">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${arr.mult===x}">×${x}</button>`).join('')}</div>
       </div>`:''}
