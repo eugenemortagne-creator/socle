@@ -1392,6 +1392,7 @@ const shiftKey = (k,n) => { const [y,m] = k.split('-').map(Number); const d = ne
 const monthName = (k,o={month:'long',year:'numeric'}) => new Date(k+'-15T12:00').toLocaleDateString('fr-FR',o);
 const daysIn = k => { const [y,m]=k.split('-').map(Number); return new Date(y,m,0).getDate(); };
 const monthsBetween = (a,b) => (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
+const MOIS_MIN = '2026-11';
 const shortMonth = k => monthName(k,{month:'short'}).replace('.','');
 const longDate = d => new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
 const dayMonth = d => new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
@@ -1624,10 +1625,10 @@ function fixStatus(f, k){
   return {etat:j-d<=3?'warn':'', txt:`Dans ${j-d} j`, done:false};
 }
 function moyenneSalaire(k){
-  const vals = []; for (let i=1;i<=6 && vals.length<3;i++){ const v = (S.revenus||{})[shiftKey(k,-i)]; if (v>0) vals.push(v); }
+  const vals = []; for (let i=1;i<=6 && vals.length<3;i++){ const kk = shiftKey(k,-i); if (kk<MOIS_MIN) break; const v = (S.revenus||{})[kk]; if (v>0) vals.push(v); }
   return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
 }
-function revenuMois(k){ const v = (S.revenus||{})[k]; if (v>0) return v; return moyenneSalaire(k) || S.revenu || 0; }
+function revenuMois(k){ if (k<MOIS_MIN) return 0; const v = (S.revenus||{})[k]; if (v>0) return v; return moyenneSalaire(k) || S.revenu || 0; }
 /* ---------- Achats prévus ---------- */
 const nbMois = (a,b) => { const [y1,m1]=a.split('-').map(Number), [y2,m2]=b.split('-').map(Number); return (y2-y1)*12 + (m2-m1) + 1; };
 const prevuMensuel = p => p.montant / Math.max(1, nbMois(p.depuis, p.mois));
@@ -1738,7 +1739,7 @@ function minimumSheet(){
 }
 function minSave(){
   if (!minOn()) return; S.minHist = S.minHist || {}; let add = 0;
-  for (let i=1;i<=12;i++){ const k = shiftKey(curKey(),-i); if (S.minHist[k] || !((S.revenus||{})[k]>0)) continue;
+  for (let i=1;i<=12;i++){ const k = shiftKey(curKey(),-i); if (k<MOIS_MIN || S.minHist[k] || !((S.revenus||{})[k]>0)) continue;
     const d = epargneDetail(k), p = epargneMois(0,null,0,k); if (!d || p===null) continue;
     S.minHist[k] = {p, m:S.minimum.montant, nom:S.minimum.nom||'Mon projet', R:d.R, F:d.F, env:d.env, autres:d.autres}; add++; }
   if (add) persist();
@@ -2017,7 +2018,7 @@ function vPlan(){
   const segs = [['Prélèvements fixes',pl.F,'--k3'],['Enveloppes',pl.E,'--k2'],...(pl.Pv>0?[['Achats prévus',pl.Pv,'--k4']]:[]),['Épargne automatique',pl.A,'--k1']];
   const ho = horsEnv(K);
   return `
-  <div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${K>=shiftKey(curKey(),12)?'disabled':''}>${ico('right')}</button></div>
+  <div class="month-nav"><button data-month="-1" aria-label="Mois précédent" ${K<=MOIS_MIN?'disabled':''}>${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${K>=shiftKey(curKey(),12)?'disabled':''}>${ico('right')}</button></div>
 
   <section class="section">
     <div class="panel bd-sal"><label for="revenu" class="label">Salaire reçu</label><span class="bd-inp"><input id="revenu" inputmode="decimal" value="${saisi?S.revenus[K]:''}" placeholder="${pl.R>0?fmt0(pl.R).replace(/\s?€/,''):'0'}" aria-label="Salaire reçu en ${monthName(K,{month:'long'})}"><span>€</span></span></div>
@@ -2136,7 +2137,7 @@ function dpBars(K, isCur, data, ids){
 function vDepenses(){
   const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
   const all = S.depenses.filter(d=>monthKey(d.date)===K);
-  const nav = `<div class="month-nav"><button data-month="-1" aria-label="Mois précédent">${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>`;
+  const nav = `<div class="month-nav"><button data-month="-1" aria-label="Mois précédent" ${K<=MOIS_MIN?'disabled':''}>${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>`;
   if (!all.length) return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>`;
   if (sliceSel && !data.some(d=>d.id===sliceSel)) sliceSel = null;
   if (dpDay && monthKey(dpDay)!==K) dpDay = null;
@@ -2448,7 +2449,7 @@ const shortEur = v => v>=1e6? (v/1e6).toLocaleString('fr-FR',{maximumFractionDig
 function oMinimum(){
   if (minK>curKey()) minK = curKey();
   const hist = Object.entries(S.minHist||{}).sort((a,b)=>b[0].localeCompare(a[0]));
-  const canPrev = minK > shiftKey(curKey(),-12);
+  const canPrev = minK > MOIS_MIN;
   return `<section class="section">
     <div class="month-nav"><button data-minshift="-1" aria-label="Mois précédent" ${canPrev?'':'disabled'}>${ico('left')}</button><b>${monthName(minK)}</b><button data-minshift="1" aria-label="Mois suivant" ${minK>=curKey()?'disabled':''}>${ico('right')}</button></div>
     ${minCard(minK)}
@@ -2933,7 +2934,7 @@ function bilanSheet(k){
     ${fact('check','--good','Jours sans dépense',free+' jour'+(free>1?'s':''),'sur '+nd)}
   </div>` : `<p class="small muted">Rien à signaler pour l'instant.</p>`;
   const panes = {env:paneEnv, cat:paneCat, facts:paneFacts};
-  const canPrev = k > shiftKey(curKey(),-12);
+  const canPrev = k > MOIS_MIN;
   openSheet('', `
     <div class="month-nav bl-nav"><button type="button" id="bl_prev" aria-label="Mois précédent" ${canPrev?'':'disabled'}>${ico('left')}</button><b>${monthName(k)}${isCur?' · en cours':''}</b><button type="button" id="bl_next" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>
     <div class="bl-hero" style="--cc:var(${col})">${ring(score, `var(${col})`, 96)}
@@ -3372,9 +3373,9 @@ document.addEventListener('click', async e => {
   if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
   if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel) depPane = 'ops'; buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
-  if (d.minshift){ const n = shiftKey(minK,+d.minshift); if (n<=curKey() && n>=shiftKey(curKey(),-12)){ minK = n; buzz(); render(true); } return; }
+  if (d.minshift){ const n = shiftKey(minK,+d.minshift); if (n<=curKey() && n>=MOIS_MIN){ minK = n; buzz(); render(true); } return; }
   if (d.minshiftTo){ minK = d.minshiftTo; buzz(); render(true); return; }
-  if (d.month){ const n = shiftKey(viewK, +d.month); if (n <= (tab==='plan' ? shiftKey(curKey(),12) : curKey())){ viewK = n; sliceSel = null; dpDay = null; buzz(); render(true); } return; }
+  if (d.month){ const n = shiftKey(viewK, +d.month); if (n >= MOIS_MIN && n <= (tab==='plan' ? shiftKey(curKey(),12) : curKey())){ viewK = n; sliceSel = null; dpDay = null; buzz(); render(true); } return; }
   if (d.formule){ S.formule = d.formule; if (d.formule==='standard') S.prixFormule = 0; return commit('Formule ' + FORMULES[d.formule].nom); }
   if (d.mult){ S.auto.arrondis.mult = +d.mult; return commit(); }
   if (d.simmode){ S.sim.mode = d.simmode; return commit(); }
@@ -3541,8 +3542,13 @@ function interestRun(){
   }
   return n;
 }
+function nettoieAvant(){
+  let n = 0;
+  ['revenus','minHist','bilans'].forEach(c=>{ if (!S[c]) return; Object.keys(S[c]).forEach(k=>{ if (/^\d{4}-\d{2}$/.test(k) && k<MOIS_MIN){ delete S[c][k]; n++; } }); });
+  if (n) persist();
+}
 function autoRun(){
-  minSave();
+  nettoieAvant(); minSave();
   let changed = 0; const T = today(), K = curKey(), day = new Date().getDate();
   S.fixLog = S.fixLog || {};
   S.fixes.forEach(f=>{
