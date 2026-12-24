@@ -1228,6 +1228,13 @@ html[data-dens="compact"] .app{gap:20px!important}
 .bl-fact .grow{display:flex;flex-direction:column;min-width:0;flex:1}.bl-fact .s{font-size:12px;font-weight:600;color:var(--muted)}.bl-fact b{font-size:19px}
 .bl-sub{font-size:12.5px;font-weight:600;color:var(--muted);text-align:right;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bl-save{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,var(--surface-2))}
+
+/* v82 : style neutre, sans halo */
+.dp-st{background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+.dp-st::after{display:none!important}
+.dp-st .ico{background:var(--cc)!important;box-shadow:none!important}
+.bl-hero{background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+.bl-hero .ring{filter:none!important}
 </style>
 
 <div id="scroll">
