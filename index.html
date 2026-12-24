@@ -1208,6 +1208,26 @@ html[data-dens="compact"] .app{gap:20px!important}
 .dp-sum b{font-size:20px;line-height:1.15}
 .dp-sum-x,.dp-sum-b{border:0;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);white-space:nowrap}
 .dp-sum-b{background:var(--accent);color:var(--accent-ink)}
+
+/* v80 bilan */
+.bl-nav{margin:-2px 0 2px}.bl-nav button:disabled{opacity:.25}
+.bl-hero{background:linear-gradient(145deg,color-mix(in srgb,var(--cc) 20%,var(--surface-2)),color-mix(in srgb,var(--cc) 6%,var(--surface-2)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 30%,transparent);border-radius:24px;padding:18px}
+.bl-hero .ring{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--cc) 40%,transparent))}
+.bl-hero .bilan-title{font-size:20px}
+.bl-stats .dp-st b{font-size:20px!important}
+.bl-lab{margin:4px 0 8px;display:block}
+.bl-pane{display:flex;flex-direction:column;gap:6px;animation:blIn .25s ease}.bl-pane[hidden]{display:none}
+@keyframes blIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bl-row{display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:16px;background:var(--surface-2)}
+.bl-row.bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface-2))}.bl-row.warn{background:color-mix(in srgb,var(--warn) 11%,var(--surface-2))}
+.bl-badge{flex:none;font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 9px;white-space:nowrap}
+.bl-badge.good{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}.bl-badge.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,transparent)}.bl-badge.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.bl-facts{display:flex;flex-direction:column;gap:8px}
+.bl-fact{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;background:color-mix(in srgb,var(--cc) 11%,var(--surface-2))}
+.bl-fact .ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--cc);color:#fff;flex:none}.bl-fact .ico svg{width:18px;height:18px}
+.bl-fact .grow{display:flex;flex-direction:column;min-width:0;flex:1}.bl-fact .s{font-size:12px;font-weight:600;color:var(--muted)}.bl-fact b{font-size:19px}
+.bl-sub{font-size:12.5px;font-weight:600;color:var(--muted);text-align:right;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-save{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,var(--surface-2))}
 </style>
 
 <div id="scroll">
@@ -2838,28 +2858,51 @@ function bilanCta(){
   if (day>7 || (S.bilans||{})[L] || !S.depenses.some(d=>monthKey(d.date)===L)) return '';
   return `<button class="bilan-cta hot" data-act="bilan-prev"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Ton bilan de ${monthName(L,{month:'long'})} est prêt</b><span class="small muted">Découvre comment s'est passé ton mois</span></span>${ico('right','chev')}</button>`;
 }
+let blPane = 'env';
 function bilanSheet(k){
-  const isCur = k===curKey();
-  const envs = S.enveloppes.filter(e=>e.plafond>0).map(e=>({e, s:spent(e.id,k)}));
+  const isCur = k===curKey(), nd = isCur ? new Date().getDate() : daysIn(k), PK = shiftKey(k,-1);
+  const envs = S.enveloppes.filter(e=>e.plafond>0).map(e=>({e, s:spent(e.id,k), r:spent(e.id,k)/e.plafond}));
   const ok = envs.filter(x=>x.s<=x.e.plafond).length, score = envs.length ? ok/envs.length : 0;
   const dep = spentMonth(k), prevu = totalEnv(), ep = netMonth(k);
   const left = Math.round(envs.reduce((t,x)=>t+Math.max(0,x.e.plafond-x.s),0));
   const done = (S.bilans||{})[k];
-  const msg = !envs.length ? 'Donne des plafonds à tes enveloppes pour suivre ton mois.' : score>=.8 ? 'Excellent mois, continue comme ça.' : score>=.5 ? 'Pas mal. Regarde les enveloppes qui ont dépassé.' : 'Mois difficile. Ajuste tes plafonds pour qu\'ils soient réalistes.';
   const canSave = k<curKey() && left>0 && !done && S.comptes.length;
-  const top = donutData(k)[0];
   const col = score>=.8?'--good':score>=.5?'--warn':'--bad', lbl = !envs.length ? '' : score>=.8 ? ['good','Excellent'] : score>=.5 ? ['warn','Correct'] : ['bad','Difficile'];
-  const tops = donutData(k).filter(x=>x.id!=='_fix').slice(0,3), mxs = tops[0] ? tops[0].s : 1, pdep = prevu>0 ? Math.min(1,dep/prevu) : 0;
+  const msg = !envs.length ? 'Donne des plafonds à tes enveloppes pour suivre ton mois.' : score>=.8 ? 'Excellent mois, continue comme ça.' : score>=.5 ? 'Pas mal, regarde ce qui a dépassé.' : 'Mois difficile : ajuste tes plafonds.';
+  const cats = donutData(k), totC = cats.reduce((t,d)=>t+d.s,0) || 1, mxs = cats[0] ? cats[0].s : 1;
+  const ops = S.depenses.filter(d=>monthKey(d.date)===k), byDay = {}; ops.forEach(d=>byDay[d.date] = (byDay[d.date]||0)+d.montant);
+  const topDay = Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0], big = ops.reduce((m,d)=>!m||d.montant>m.montant?d:m, null);
+  const prev = S.depenses.filter(d=>monthKey(d.date)===PK && +d.date.slice(8,10)<=nd).reduce((t,d)=>t+d.montant,0), totOps = ops.reduce((t,d)=>t+d.montant,0);
+  const delta = prev>0 ? Math.round((totOps-prev)/prev*100) : null;
+  const free = Array.from({length:nd},(_,i)=>k+'-'+p2(i+1)).filter(d=>!byDay[d]).length;
+  const pdep = prevu>0 ? Math.min(1,dep/prevu) : 0;
+  const state = x => x.r>1 ? 'bad' : x.r>=.85 ? 'warn' : 'good';
+  const row = x => { const st = state(x), e = x.e, p = Math.min(1,x.r), diff = e.plafond - x.s; return `<div class="bl-row ${st}"><span class="bl-env-top">${catIco(e.cat)}<span class="grow"><span class="t">${esc(e.nom)}</span><span class="s num">${fmt0(x.s)} sur ${fmt0(e.plafond)}</span></span><span class="bl-badge ${st}">${diff<0?'+'+fmt0(-diff):'reste '+fmt0(diff)}</span></span><span class="cf-bar"><i style="width:${(p*100).toFixed(0)}%;background:var(${st==='bad'?'--bad':st==='warn'?'--warn':'--good'})"></i></span></div>`; };
+  const watch = envs.filter(x=>x.r>=.85).sort((a,b)=>b.r-a.r), calm = envs.filter(x=>x.r<.85).sort((a,b)=>b.r-a.r);
+  const paneEnv = envs.length ? `${watch.length?`<span class="label bl-lab">À surveiller · ${watch.length}</span><div class="bl-envs">${watch.map(row).join('')}</div>`:''}${calm.length?`<span class="label bl-lab">Sous contrôle · ${calm.length}</span><div class="bl-envs">${calm.map(row).join('')}</div>`:''}` : `<p class="small muted">Aucune enveloppe avec un plafond.</p>`;
+  const paneCat = cats.length ? `<div class="bl-envs">${cats.slice(0,6).map((x,i)=>`<div class="bl-row"><span class="bl-env-top">${catIco(x.cat)}<span class="grow"><span class="t">${esc(x.nom)}</span><span class="s num">${Math.round(x.s/totC*100)} % · ${x.n} achat${x.n>1?'s':''}</span></span><b class="num">${fmt0(x.s)}</b></span><span class="cf-bar"><i style="width:${(x.s/mxs*100).toFixed(0)}%;background:var(${cat(x.cat).k})"></i></span></div>`).join('')}</div>` : `<p class="small muted">Aucune dépense ce mois-ci.</p>`;
+  const fact = (ic,c,l,v,sub) => `<div class="bl-fact" style="--cc:var(${c})"><span class="ico">${ico(ic)}</span><span class="grow"><span class="s">${l}</span><b class="num">${v}</b></span>${sub?`<span class="bl-sub num">${sub}</span>`:''}</div>`;
+  const paneFacts = ops.length ? `<div class="bl-facts">
+    ${fact('plan','--k2','Moyenne par jour',fmt0(totOps/nd),'sur '+nd+' jour'+(nd>1?'s':''))}
+    ${topDay?fact('bolt','--k4','Jour le plus cher',esc(dayShort(topDay[0])),fmt0(topDay[1])):''}
+    ${big?fact('bag','--k5','Plus grosse dépense',fmt0(big.montant),esc(big.note || ((S.enveloppes.find(x=>x.id===big.envId)||{}).nom) || '')):''}
+    ${delta!==null?fact(delta>0?'up':'down',delta>0?'--bad':'--good','vs '+shortMonth(PK)+(isCur?' (même période)':''),(delta>0?'+':'')+delta+' %',fmt0(Math.abs(totOps-prev))+(delta>0?' de plus':' de moins')):''}
+    ${fact('check','--good','Jours sans dépense',free+' jour'+(free>1?'s':''),'sur '+nd)}
+  </div>` : `<p class="small muted">Rien à signaler pour l'instant.</p>`;
+  const panes = {env:paneEnv, cat:paneCat, facts:paneFacts};
+  const canPrev = k > shiftKey(curKey(),-12);
   openSheet('', `
-    <div class="bl-hero" style="--cc:var(${col})">${ring(score, `var(${col})`, 84)}
-      <div class="grow"><span class="label">${isCur?'Bilan en cours · '+monthName(k,{month:'long'}):'Bilan de '+monthName(k)}</span><b class="bilan-title">${ok} enveloppe${ok>1?'s':''} tenue${ok>1?'s':''} sur ${envs.length}</b>${lbl?`<span class="pill ${lbl[0]}">${lbl[1]}</span>`:''}</div></div>
-    <div class="bd-tiles">
-      <div class="rp-box" style="--cc:var(--k2)"><span class="rp-k"><span class="rp-dot" style="background:var(--k2)"></span>Dépensé</span><b class="num">${fmt0(dep)}</b><span class="cf-bar" style="margin-top:6px"><i style="width:${(pdep*100).toFixed(0)}%;background:var(${dep>prevu&&prevu>0?'--bad':'--k2'})"></i></span><span class="small muted num">sur ${fmt0(prevu)} prévus</span></div>
-      <div class="rp-box" style="--cc:var(--k1)"><span class="rp-k"><span class="rp-dot" style="background:var(--k1)"></span>Épargné</span><b class="num ${ep>0?'pos':''}">${ep>0?'+':''}${fmt0(ep)}</b><span class="small muted">&nbsp;</span></div>
+    <div class="month-nav bl-nav"><button type="button" id="bl_prev" aria-label="Mois précédent" ${canPrev?'':'disabled'}>${ico('left')}</button><b>${monthName(k)}${isCur?' · en cours':''}</b><button type="button" id="bl_next" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>
+    <div class="bl-hero" style="--cc:var(${col})">${ring(score, `var(${col})`, 96)}
+      <div class="grow"><b class="bilan-title">${envs.length?ok+' enveloppe'+(ok>1?'s':'')+' tenue'+(ok>1?'s':'')+' sur '+envs.length:'Pas encore de plafonds'}</b>${lbl?`<span class="pill ${lbl[0]}">${lbl[1]}</span>`:''}<span class="small muted">${msg}</span></div></div>
+    <div class="dp-stats bl-stats">
+      <div class="dp-st" style="--cc:var(--k2)"><span class="ico">${ico('bag')}</span><b class="num">${fmt0(dep)}</b><span class="dp-sl">Dépensé</span><span class="dp-ss num">sur ${fmt0(prevu)} prévus</span></div>
+      <div class="dp-st" style="--cc:var(--k1)"><span class="ico">${ico('vault')}</span><b class="num">${ep>0?'+':''}${fmt0(ep)}</b><span class="dp-sl">Épargné</span><span class="dp-ss">ce mois-ci</span></div>
+      <div class="dp-st" style="--cc:var(--good)"><span class="ico">${ico('check')}</span><b class="num">${fmt0(left)}</b><span class="dp-sl">Non dépensé</span><span class="dp-ss">${envs.length?'dans les plafonds':'—'}</span></div>
     </div>
-    ${envs.length?`<span class="label">Enveloppes</span><div class="bl-envs">${envs.map(({e,s})=>{ const okE = s<=e.plafond, p = Math.min(1,s/e.plafond); return `<div class="bl-env"><span class="bl-env-top">${catIco(e.cat)}<span class="grow"><span class="t">${esc(e.nom)}</span><span class="s num">${fmt0(s)} sur ${fmt0(e.plafond)}</span></span><span class="b-st ${okE?'pos':'neg'}">${okE?ico('check')+'Tenu':'+'+fmt0(s-e.plafond)}</span></span><span class="cf-bar"><i style="width:${(p*100).toFixed(0)}%;background:var(${okE?'--good':'--bad'})"></i></span></div>`; }).join('')}</div>`:''}
-    ${tops.length?`<span class="label">Où part l'argent</span><div class="bl-envs">${tops.map(x=>`<div class="bl-env"><span class="bl-env-top">${catIco(x.cat)}<span class="grow"><span class="t">${esc(x.nom)}</span></span><b class="num">${fmt0(x.s)}</b></span><span class="cf-bar"><i style="width:${(x.s/mxs*100).toFixed(0)}%;background:var(--k3)"></i></span></div>`).join('')}</div>`:''}
-    ${canSave?`<div class="field"><span class="lbl">Il te reste <b style="color:var(--ink)">${fmt0(left)}</b> non dépensés. Mets-les de côté :</span>
+    <div class="seg dp-seg" id="bl_seg" role="group" aria-label="Détail">${[['env','Enveloppes'],['cat','Catégories'],['facts','À retenir']].map(([p,n])=>`<button type="button" data-bp="${p}" aria-pressed="${blPane===p}">${n}</button>`).join('')}</div>
+    ${Object.entries(panes).map(([p,h])=>`<div class="bl-pane" data-pane="${p}" ${blPane===p?'':'hidden'}>${h}</div>`).join('')}
+    ${canSave?`<div class="bl-save"><span class="lbl">Il te reste <b style="color:var(--ink)">${fmt0(left)}</b> non dépensés. Mets-les de côté :</span>
       <div class="chips" id="b_obj">${S.objectifs.map((o,i)=>`<button type="button" data-v="${o.id}" aria-pressed="${i===0}"><span class="ico" style="--kc:var(${COLORS[o.couleur%COLORS.length]})">${ico('vault')}</span><span>${esc(o.nom)}</span></button>`).join('')}<button type="button" data-v="" aria-pressed="${!S.objectifs.length}">${catIco('autre')}<span>Sans coffre</span></button></div></div>`:''}
     ${done?`<p class="note">${ico('check')}<span>${fmt0(done.montant)} envoyés dans ${esc(done.nom)}.</span></p>`:''}`,
   canSave ? () => {
@@ -2868,6 +2911,11 @@ function bilanSheet(k){
     S.bilans = S.bilans || {}; S.bilans[k] = {montant:left, nom:o?o.nom:'ton épargne'};
     closeSheet(); commit(`${fmt0(left)} mis de côté`); setTimeout(()=>confetti(140), 250);
   } : null, null, `Épargner ${fmt0(left)}`);
+  sheetIn.querySelectorAll('[data-bp]').forEach(b=>b.addEventListener('click', ev=>{ ev.stopPropagation(); blPane = b.dataset.bp; buzz();
+    sheetIn.querySelectorAll('[data-bp]').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    sheetIn.querySelectorAll('.bl-pane').forEach(p=>p.hidden = p.dataset.pane!==blPane); }));
+  const go = n => ev => { ev.stopPropagation(); buzz(); bilanSheet(shiftKey(k,n)); };
+  const bp = document.getElementById('bl_prev'), bn = document.getElementById('bl_next'); if (bp) bp.addEventListener('click', go(-1)); if (bn) bn.addEventListener('click', go(1));
 }
 
 /* ---------- Glisser pour supprimer ---------- */
