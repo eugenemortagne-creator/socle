@@ -1617,6 +1617,8 @@ function fixStatus(f, k){
   const K = curKey();
   if (k<K) return {etat:'', txt:'Prélevé', done:true};
   const d = new Date().getDate(), j = Math.min(f.jour, daysIn(k));
+  if (k>K){ const n = Math.round((new Date(inMonth(k,j)+'T12:00') - new Date(today()+'T12:00'))/864e5);
+    return {etat:n<=3?'warn':'', txt:n<=31?`Dans ${n} j`:`Le ${j} ${shortMonth(k)}`, done:false}; }
   if (j <= d) return {etat:'', txt:'Prélevé', done:true};
   if (j === d) return {etat:'warn', txt:"Aujourd'hui", done:false};
   return {etat:j-d<=3?'warn':'', txt:`Dans ${j-d} j`, done:false};
