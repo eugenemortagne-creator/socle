@@ -1736,13 +1736,28 @@ function minimumSheet(){
     S.minimum = {nom: val('mn_n').trim() || 'Mon projet', montant:m}; closeSheet(); commit(`Minimum fixé à ${fmt0(m)} par mois`);
   }, S.minimum ? () => { delete S.minimum; closeSheet(); commit('Minimum désactivé'); } : null);
 }
+function minSave(){
+  if (!minOn()) return; S.minHist = S.minHist || {}; let add = 0;
+  for (let i=1;i<=12;i++){ const k = shiftKey(curKey(),-i); if (S.minHist[k] || !((S.revenus||{})[k]>0)) continue;
+    const d = epargneDetail(k), p = epargneMois(0,null,0,k); if (!d || p===null) continue;
+    S.minHist[k] = {p, m:S.minimum.montant, nom:S.minimum.nom||'Mon projet', R:d.R, F:d.F, env:d.env, autres:d.autres}; add++; }
+  if (add) persist();
+}
+let minK = curKey();
+function minData(K){
+  const h = K<curKey() && (S.minHist||{})[K];
+  if (h) return {p:h.p, m:h.m, nom:h.nom, d:{R:h.R,F:h.F,env:h.env,autres:h.autres}, saved:true};
+  if (!minOn()) return null;
+  return {p:epargneMois(0,null,0,K), m:S.minimum.montant, nom:S.minimum.nom||'Mon projet', d:epargneDetail(K), saved:false};
+}
 function minCard(K=curKey()){
-  if (!minOn()) return `<button class="bd-add" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><b>Fixer une épargne minimum</b></button>`;
-  const m = S.minimum.montant, p = epargneMois(0,null,0,K), nom = esc(S.minimum.nom||'Mon projet');
-  if (p===null) return `<button class="panel bd-min" data-act="minimum"><span class="bd-min-top"><span class="label">${nom}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire de ${monthName(K,{month:'long'})}</span></button>`;
-  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = epargneDetail(K) || {R:0,F:0,env:0,autres:0};
+  const x = minData(K);
+  if (!x) return `<button class="bd-add" data-act="minimum"><span class="ico" style="--kc:var(--accent)">${ico('shield')}</span><b>Fixer une épargne minimum</b></button>`;
+  const m = x.m, p = x.p, nom = esc(x.nom), tag = x.saved ? 'div' : 'button', act = x.saved ? '' : 'data-act="minimum"';
+  if (p===null) return `<${tag} class="panel bd-min" ${act}><span class="bd-min-top"><span class="label">${nom} · ${monthName(K,{month:'long'})}</span><span class="pill num">${fmt0(m)}</span></span><span class="small muted">Saisis ton salaire de ${monthName(K,{month:'long'})}</span></${tag}>`;
+  const ok = p >= m, r = Math.max(0, Math.min(1, p/m)), marge = p - m, d = x.d || {R:0,F:0,env:0,autres:0};
   const ln = (t,v,strong,neg) => `<span class="min-ln"><span>${t}</span><b class="num">${neg?'− ':''}${fmt0(v)}</b></span>`;
-  return `<button class="panel bd-min" data-act="minimum">
+  return `<${tag} class="panel bd-min" ${act}>
     <span class="bd-min-top"><span class="label">${nom} · ${monthName(K,{month:'long'})}</span><span class="pill ${ok?'good':'bad'}">${K>curKey()?(ok?'Prévu atteint':'Prévu non atteint'):ok?'Atteint':'Pas atteint'}</span></span>
     <span class="bd-min-big"><b class="num" style="${p<0?'color:var(--bad)':''}">${p<0?'− ':''}${fmt0(Math.abs(p))}</b><span>sur ${fmt0(m)}</span></span>
     <span class="bar" style="--gc:var(${ok?'--good':'--bad'})"><i style="width:${(r*100).toFixed(1)}%"></i></span>
@@ -1753,7 +1768,7 @@ function minCard(K=curKey()){
       ${d.autres>0.5?ln('Autres dépenses',d.autres,false,true):''}
     </span>
     <span class="bd-min-note num" style="color:var(${ok?'--good':'--bad'})">${ok?`+ ${fmt0(marge)} de marge`:`Il manque ${fmt0(-marge)}`}</span>
-  </button>`;
+  </${tag}>`;
 }
 
 function plan(k=curKey()){
@@ -2029,7 +2044,7 @@ function vPlan(){
   ${isCur?bilanCta():''}
   ${K>curKey()?'':`<button class="bilan-cta" data-act="bilan"><span class="ico" style="--kc:var(--accent)">${ico('trophy')}</span><span class="grow"><b>Bilan ${isCur?'en cours':'de '+monthName(K,{month:'long'})}</b></span>${ico('right','chev')}</button>`}
 
-  <section class="section"><div class="sec-head"><h2>Épargne minimum</h2></div>${minCard(K)}</section>
+
 
   <div class="seg bud-seg" role="group" aria-label="Section du budget">${[['env','Enveloppes'],['fix','Prélèvements'],['prev','Prévus']].map(([k,n])=>`<button data-bt="${k}" aria-pressed="${bt===k}">${n}</button>`).join('')}</div>
 
@@ -2431,7 +2446,15 @@ function drawInv(){
 const niceStep = x => { const p=Math.pow(10,Math.floor(Math.log10(x||1))), f=x/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; };
 const shortEur = v => v>=1e6? (v/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' M€' : v>=1000? Math.round(v/1000)+' k€' : Math.round(v)+' €';
 function oMinimum(){
-  return `<section class="section">${minCard()}<p class="small muted">Touche la carte pour ${minOn()?'changer ou désactiver ton minimum':'fixer ton minimum'}.</p></section>`;
+  if (minK>curKey()) minK = curKey();
+  const hist = Object.entries(S.minHist||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  const canPrev = minK > shiftKey(curKey(),-12);
+  return `<section class="section">
+    <div class="month-nav"><button data-minshift="-1" aria-label="Mois précédent" ${canPrev?'':'disabled'}>${ico('left')}</button><b>${monthName(minK)}</b><button data-minshift="1" aria-label="Mois suivant" ${minK>=curKey()?'disabled':''}>${ico('right')}</button></div>
+    ${minCard(minK)}
+    ${minOn()&&minK<curKey()&&!(S.minHist||{})[minK]?`<p class="small muted">Pas de salaire enregistré pour ${monthName(minK,{month:'long'})}.</p>`:''}
+  </section>
+  ${hist.length?`<section class="section"><div class="sec-head"><h2>Mois précédents</h2></div><div class="list">${hist.map(([k,h])=>{ const ok = h.p>=h.m; return `<button class="row" data-minshift-to="${k}"><span class="grow"><span class="t">${monthName(k).replace(/^./,c=>c.toUpperCase())}</span><span class="s num">${fmt0(h.p)} sur ${fmt0(h.m)}</span></span><span class="pill ${ok?'good':'bad'}">${ok?'Atteint':'Manque '+fmt0(h.m-h.p)}</span></button>`; }).join('')}</div></section>`:''}`;
 }
 function oDefi(){
   const done = S.defi.reduce((s,d,i)=>s+(d?i+1:0),0), nb = S.defi.filter(Boolean).length;
@@ -3349,6 +3372,8 @@ document.addEventListener('click', async e => {
   if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
   if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel) depPane = 'ops'; buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
+  if (d.minshift){ const n = shiftKey(minK,+d.minshift); if (n<=curKey() && n>=shiftKey(curKey(),-12)){ minK = n; buzz(); render(true); } return; }
+  if (d.minshiftTo){ minK = d.minshiftTo; buzz(); render(true); return; }
   if (d.month){ const n = shiftKey(viewK, +d.month); if (n <= (tab==='plan' ? shiftKey(curKey(),12) : curKey())){ viewK = n; sliceSel = null; dpDay = null; buzz(); render(true); } return; }
   if (d.formule){ S.formule = d.formule; if (d.formule==='standard') S.prixFormule = 0; return commit('Formule ' + FORMULES[d.formule].nom); }
   if (d.mult){ S.auto.arrondis.mult = +d.mult; return commit(); }
@@ -3517,6 +3542,7 @@ function interestRun(){
   return n;
 }
 function autoRun(){
+  minSave();
   let changed = 0; const T = today(), K = curKey(), day = new Date().getDate();
   S.fixLog = S.fixLog || {};
   S.fixes.forEach(f=>{
