@@ -1201,13 +1201,6 @@ html[data-dens="compact"] .app{gap:20px!important}
 .dp-lg{border:1.5px solid transparent;transition:opacity .2s,border-color .2s,transform .15s}
 .dp-lg.on{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 30%,var(--surface-2));transform:scale(1.04)}
 .dp-lg.dim{opacity:.35}
-.dp-sum{display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:16px;background:var(--surface-2);transition:background .2s}
-.dp-sum.act{background:color-mix(in srgb,var(--accent) 16%,var(--surface-2))}
-.dp-sum .grow{display:flex;flex-direction:column;min-width:0}
-.dp-sum-l{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dp-sum b{font-size:20px;line-height:1.15}
-.dp-sum-x,.dp-sum-b{border:0;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent);white-space:nowrap}
-.dp-sum-b{background:var(--accent);color:var(--accent-ink)}
 
 /* v80 bilan */
 .bl-nav{margin:-2px 0 2px}.bl-nav button:disabled{opacity:.25}
@@ -1527,6 +1520,7 @@ const libre = c => c.type==='courant' ? solde(c) : solde(c) - inCoffres(c);
 const epDef = k => { const [t,id] = String(k||'').split(':'); return t==='o' ? {o:S.objectifs.find(x=>x.id===id)} : {c:S.comptes.find(x=>x.id===id)}; };
 const epNom = k => { const e = epDef(k); return e.o ? e.o.nom : (e.c ? (e.c.nom||'Compte') : '?'); };
 const epDispo = k => { const e = epDef(k); return e.o ? Math.max(0, epargneObj(e.o)) : (e.c ? Math.max(0, libre(e.c)) : 0); };
+const epReal = k => { const e = epDef(k); return e.o ? epargneObj(e.o) : (e.c ? libre(e.c) : 0); };
 const epAccOf = k => { const e = epDef(k); return e.o ? epAcc() : e.c; };
 const worst = () => Math.min(0, ...S.comptes.filter(c=>c.type!=='courant').map(libre), ...S.objectifs.map(o=>S.mouvements.filter(m=>m.objId===o.id).reduce((t,m)=>t+m.montant,0)));
 function virMov(from, to, a, date, note, extra){
@@ -2126,13 +2120,8 @@ function dpBars(K, isCur, data, ids){
   [1,8,15,22,29].filter(d=>d<=n).concat(n>29?[]:[n]).filter((d,k,a)=>a.indexOf(d)===k).forEach(d=>{ const t = d===td; g += `<text x="${((d-.5)*bw).toFixed(1)}" y="${base+16}" text-anchor="middle" class="dp-gx${t?' now':''}">${d}</text>`; });
   if (td>0) g += `<circle cx="${((td-.5)*bw).toFixed(1)}" cy="${base+25}" r="2.6" style="fill:var(--accent)"/>`;
   g += by.map((o,i)=>!tot[i]?'':`<rect data-dday="${K}-${p2(i+1)}" x="${(i*bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`).join('');
-  const sc = sliceSel ? data.find(d=>d.id===sliceSel) : null;
-  const sumAmt = sd ? tot[sd-1] : tot.reduce((t,v)=>t+v,0);
-  const cnt = S.depenses.filter(d=>monthKey(d.date)===K && (!dpDay || d.date===dpDay) && (!sliceSel || depSlice(d)===sliceSel)).length;
   const lg = data.slice(0,8).map(d=>{ const off = dpDay && !dpHas(dpDay,d.id); return `<button class="dp-lg ${sliceSel===d.id?'on':''} ${(sliceSel&&sliceSel!==d.id)||off?'dim':''}" data-slice="${d.id}" style="--cc:var(${cat(d.cat).k})"><i></i>${esc(d.nom)}</button>`; }).join('');
-  const label = (dpDay?dayLabel(dpDay):'Tout le mois') + (sc?' · '+esc(sc.nom):'');
-  const sum = `<div class="dp-sum ${dpDay||sliceSel?'act':''}"><div class="grow"><span class="dp-sum-l">${label}</span><b class="num dp-amt">${fmt0(sumAmt)}</b></div>${dpDay||sliceSel?`<button class="dp-sum-x" data-act="dp-clear">Effacer</button>`:''}<button class="dp-sum-b" data-dpane="ops">${cnt} opération${cnt>1?'s':''} ›</button></div>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="dp-svg" role="img" aria-label="Dépenses jour par jour">${g}</svg>${sum}<div class="dp-legend">${lg}</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="dp-svg" role="img" aria-label="Dépenses jour par jour">${g}</svg><div class="dp-legend">${lg}</div>`;
 }
 function vDepenses(){
   const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
@@ -3112,7 +3101,7 @@ function qSync(){
 }
 function epInfo(k){ const e = epDef(k), isO = !!e.o;
   return {col: e.o ? `var(${COLORS[e.o.couleur%COLORS.length]})` : (e.c.type==='courant' ? 'var(--k3)' : 'var(--k1)'), ic: isO?'vault':(e.c.type==='courant'?'card':'wallet'), nom: epNom(k),
-    sub: (isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')) + fmtA(epDispo(k))}; }
+    sub: (isO?'coffre · ':(e.c.type!=='courant' && S.objectifs.length?'libre · ':'')) + fmtA(epReal(k))}; }
 function qRoute(){
   const f = document.getElementById('vend_from'); if (!f) return;
   [['from','De','q_from'],['to','Vers','q_to']].forEach(([w,l,g])=>{ const b = document.getElementById('vend_'+w), k = pressed(g); if (!k) return; const x = epInfo(k);
@@ -3137,11 +3126,11 @@ function qHint(){
     qRoute(); const fk = pressed('q_from'), tk = pressed('q_to');
     if (a>0 && fk && tk && fk!==tk){
       const dispo = epDispo(fk);
-      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(dispo)} disponible</span>` : `${esc(epNom(fk))} : <b>${fmtA(dispo-a)}</b> · ${esc(epNom(tk))} : <b>${fmtA(epDispo(tk)+a)}</b>`;
+      h.innerHTML = a>dispo+0.004 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(dispo)} disponible</span>` : `${esc(epNom(fk))} : <b>${fmtA(epReal(fk)-a)}</b> · ${esc(epNom(tk))} : <b>${fmtA(epReal(tk)+a)}</b>`;
     } else h.textContent = '';
   } else if (((S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc()))||{}).type)==='courant'){
     const c = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc())), after = solde(c) + (q==='ret'?-a:a);
-    h.innerHTML = a>0 ? (after<0 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(Math.max(0,solde(c)))} disponible</span>` : `${esc(c.nom||'Compte courant')} passera à <b>${fmtA(after)}</b>`) : '';
+    h.innerHTML = a>0 ? (q==='ret' && after<0 ? `<span style="color:var(--bad)">Solde insuffisant : ${fmtA(Math.max(0,solde(c)))} disponible</span>` : `${esc(c.nom||'Compte courant')} passera à <b>${fmtA(after)}</b>`) : '';
   } else {
     const acc = S.comptes.find(c=>c.id===(pressed('q_acc')||qDefAcc())), o = S.objectifs.find(x=>x.id===pressed('q_obj')), sign = q==='ret'?-1:1;
     if (!(a>0)) h.textContent = '';
