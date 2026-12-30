@@ -1228,6 +1228,12 @@ html[data-dens="compact"] .app{gap:20px!important}
 .dp-st .ico{background:var(--cc)!important;box-shadow:none!important}
 .bl-hero{background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
 .bl-hero .ring{filter:none!important}
+
+/* v90 complément épargne */
+.qcov{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 13px;border-radius:99px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:600 13px var(--f-body,inherit)}
+.qcov i{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;flex:none}
+.qcov.on{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
+.qcov.on i{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 2.5px var(--surface)}
 </style>
 
 <div id="scroll">
@@ -1252,7 +1258,7 @@ html[data-dens="compact"] .app{gap:20px!important}
 (() => {
 const KEY = 'coffre.v1';
 const PREFS_KEY = KEY + '.prefs';
-const PREFS_DEF = {theme:'auto', text:'normal', motion:false, discretStart:false, backupReminder:true, start:'accueil', quickMode:'dep', accent:'or', dens:'normal', depView:'cat', plusAuto:true, cents:false, alertOn:true, alertSeuil:'85', alertCourant:'0'};
+const PREFS_DEF = {theme:'auto', text:'normal', motion:false, discretStart:false, backupReminder:true, start:'accueil', quickMode:'dep', accent:'or', dens:'normal', depView:'cat', plusAuto:true, cents:false, alertOn:true, alertSeuil:'85', alertCourant:'0', autoCover:true};
 let prefs = (()=>{ try{ return Object.assign({}, PREFS_DEF, JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')); }catch(_){ return {...PREFS_DEF}; } })();
 function applyPrefs(){
   const r = document.documentElement;
@@ -1505,6 +1511,17 @@ function syncArrondi(dep){
   S.mouvements.push({id:uid(), date:dep.date, montant:-amt, compteId:cc.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
   S.mouvements.push({id:uid(), date:dep.date, montant:amt, compteId:ep.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
 }
+const arrAmt = a => S.auto.arrondis.actif && ccAcc() && revolutEp().some(c=>c.type!=='courant') ? roundUp2(roundUp2(Math.ceil(roundUp2(a))-a)*(Number(S.auto.arrondis.mult)||0)) : 0;
+/* Compte courant insuffisant : l'épargne libre complète, seulement la différence */
+const epCover = () => [epAcc(), ...S.comptes].find(c=>c && c.type!=='courant' && libre(c)>0.004) || null;
+function syncCover(dep, on){
+  S.mouvements = S.mouvements.filter(m=>!(m.cov && m.depId===dep.id));
+  const cc = ccAcc(), ep = epCover(); if (!on || !dep.cc || !cc || !ep) return 0;
+  const manque = -solde(cc); if (!(manque>0.004)) return 0;
+  const take = roundUp2(Math.min(manque, dep.montant+arrAmt(dep.montant), libre(ep))); if (!(take>0)) return 0;
+  virMov('c:'+ep.id, 'c:'+cc.id, take, dep.date, 'Complément pour une dépense', {vir:true, cov:true, depId:dep.id});
+  return take;
+}
 const ccSpent = (pref) => S.depenses.filter(d=>d.cc && (!pref || d.date.startsWith(pref))).reduce((s,d)=>s+d.montant,0);
 const solde = c => (c.initial||0) + S.mouvements.filter(m=>m.compteId===c.id).reduce((s,m)=>s+m.montant,0) - (ccAcc() && ccAcc().id===c.id ? ccSpent() : 0);
 /* « Mon épargne » = comptes d'épargne seulement : le compte courant (dépenses du mois) n'est pas compté */
@@ -1665,9 +1682,9 @@ function boughtSheet(p){
   () => {
     const a = num(val('b_m')); if (a<=0) return err('Indique le prix payé.');
     const i = S.prevus.findIndex(x=>x.id===p.id), item = S.prevus[i], dep = {id:uid(), date:val('b_d')||today(), montant:a, envId:null, prevu:true, cc:true, note:p.nom};
-    S.depenses.push(dep); S.prevus.splice(i,1);
+    S.depenses.push(dep); S.prevus.splice(i,1); syncCover(dep, prefs.autoCover!==false);
     closeSheet(); commit(); setTimeout(()=>confetti(60), 250);
-    toast(`${p.nom} acheté${a<p.montant?` (${fmt0(p.montant-a)} économisés)`:''}`, () => { S.depenses = S.depenses.filter(x=>x.id!==dep.id); S.prevus.splice(i,0,item); commit('Annulé'); });
+    toast(`${p.nom} acheté${a<p.montant?` (${fmt0(p.montant-a)} économisés)`:''}`, () => { S.depenses = S.depenses.filter(x=>x.id!==dep.id); S.mouvements = S.mouvements.filter(m=>m.depId!==dep.id); S.prevus.splice(i,0,item); commit('Annulé'); });
   }, null, 'Valider');
 }
 
@@ -3032,9 +3049,10 @@ function quickSheet(mode, preset={}){
       guardEnv = envId;
       return guard(a, 0, () => {
       const nd = {id:uid(), date, montant:a, envId, note, cc:true}; S.depenses.push(nd); syncArrondi(nd);
+      const pris = syncCover(nd, prefs.autoCover!==false), plus = pris ? ` · ${fmtA(pris)} pris sur l'épargne` : '';
       closeSheet(); buzz(12); const e = S.enveloppes.find(x=>x.id===envId);
-      if (e && e.plafond>0){ const st = envStatus(e); commit(st.reste>=0 ? `${e.nom} : il reste ${fmtA(st.reste)}` : `${e.nom} dépassé de ${fmtA(-st.reste)}`); flashEnv(envId); }
-      else commit('Dépense ajoutée');
+      if (e && e.plafond>0){ const st = envStatus(e); commit((st.reste>=0 ? `${e.nom} : il reste ${fmtA(st.reste)}` : `${e.nom} dépassé de ${fmtA(-st.reste)}`)+plus); flashEnv(envId); }
+      else commit('Dépense ajoutée'+plus);
       });
     } else if (q==='vir'){
       const fk = pressed('q_from'), tk = pressed('q_to');
@@ -3121,7 +3139,13 @@ function qHint(){
     const e = S.enveloppes.find(x=>x.id===pressed('q_env'));
     if (e && e.plafond>0){ const r = e.plafond - spent(e.id, curKey()) - a; h.innerHTML = r>=0 ? `Il restera <b>${fmtA(r)}</b> dans ${esc(e.nom)}` : `<span style="color:var(--bad)">Dépasse ${esc(e.nom)} de ${fmtA(-r)}</span>`; }
     else h.textContent = '';
-    const cc = ccAcc(); if (cc && a>0 && solde(cc)-a<0) h.innerHTML += `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(solde(cc)-a)}</span>`;
+    const cc = ccAcc(), after = cc ? roundUp2(solde(cc)-a-arrAmt(a)) : 0;
+    if (cc && a>0 && after<0){
+      const ep = epCover(), on = prefs.autoCover!==false, take = ep ? roundUp2(Math.min(-after, a+arrAmt(a), libre(ep))) : 0;
+      const reste = roundUp2(after+(on?take:0));
+      h.innerHTML += (take>0 ? `<br><button type="button" class="qcov${on?' on':''}"><i></i>${on?`${fmtA(take)} pris sur l'épargne`:`Prendre ${fmtA(take)} sur l'épargne`}</button>` : '') + (reste<0 ? `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(reste)}</span>` : '');
+      const b = h.querySelector('.qcov'); if (b) b.onclick = ev => { ev.stopPropagation(); prefs.autoCover = !on; savePrefs(); buzz(); qHint(); };
+    }
   } else if (q==='vir'){
     qRoute(); const fk = pressed('q_from'), tk = pressed('q_to');
     if (a>0 && fk && tk && fk!==tk){
@@ -3199,8 +3223,8 @@ function depSheet(d){
     <div class="field"><label for="d_m">Montant</label><input id="d_m" inputmode="decimal" value="${d.montant}"></div>
     <div class="field"><label for="d_e">Enveloppe</label><select id="d_e">${opt(S.enveloppes,d.envId,'Hors enveloppe')}</select></div>
     <div class="field"><label for="d_d">Date</label><input id="d_d" type="date" value="${d.date}"></div><div class="field"><label for="d_n">Note</label><input id="d_n" value="${esc(d.note)}"></div>`,
-  () => { const a = num(val('d_m')); if (a<=0) return err('Indique un montant.'); Object.assign(d,{montant:a, envId:val('d_e')||null, date:val('d_d')||d.date, note:val('d_n').trim()}); syncArrondi(d); closeSheet(); commit('Dépense modifiée'); },
-  () => { S.depenses = S.depenses.filter(x=>x.id!==d.id); S.mouvements = S.mouvements.filter(m=>!(m.arr && m.depId===d.id)); closeSheet(); commit('Dépense supprimée'); });
+  () => { const a = num(val('d_m')); if (a<=0) return err('Indique un montant.'); const had = S.mouvements.some(m=>m.cov && m.depId===d.id); Object.assign(d,{montant:a, envId:val('d_e')||null, date:val('d_d')||d.date, note:val('d_n').trim()}); S.mouvements = S.mouvements.filter(m=>!(m.cov && m.depId===d.id)); syncArrondi(d); syncCover(d, had); closeSheet(); commit('Dépense modifiée'); },
+  () => { S.depenses = S.depenses.filter(x=>x.id!==d.id); S.mouvements = S.mouvements.filter(m=>!((m.arr||m.cov) && m.depId===d.id)); closeSheet(); commit('Dépense supprimée'); });
 }
 function envSheet(e, after){
   const isNew = !e; e = e || {nom:'',plafond:'',cat:'carburant'};
