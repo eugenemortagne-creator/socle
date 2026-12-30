@@ -1518,7 +1518,7 @@ function syncCover(dep, on){
   S.mouvements = S.mouvements.filter(m=>!(m.cov && m.depId===dep.id));
   const cc = ccAcc(), ep = epCover(); if (!on || !dep.cc || !cc || !ep) return 0;
   const manque = -solde(cc); if (!(manque>0.004)) return 0;
-  const take = roundUp2(Math.min(manque, dep.montant+arrAmt(dep.montant), libre(ep))); if (!(take>0)) return 0;
+  const take = roundUp2(Math.min(manque, libre(ep))); if (!(take>0)) return 0;
   virMov('c:'+ep.id, 'c:'+cc.id, take, dep.date, 'Complément pour une dépense', {vir:true, cov:true, depId:dep.id});
   return take;
 }
@@ -1881,7 +1881,7 @@ function alertes(){
   if (prefs.alertOn===false) return [];
   const out = [], K = curKey(), T = today(), days = d => Math.round((new Date(d+'T12:00') - new Date(T+'T12:00'))/864e5);
   const cc = ccAcc();
-  if (cc && solde(cc) < 0) out.push({c:'bad', t:'Compte courant en négatif', s:fmtA(solde(cc)), tab:'revolut'});
+  if (cc && solde(cc) < 0) out.push({c:'bad', t:'Compte courant à '+fmtA(solde(cc)), s:'Combler ›', act:'cc-cover'});
   if (S.auto && S.auto.programme.actif && S.auto.programme.echec) out.push({c:'bad', t:'Virement programmé en attente', s:'Solde insuffisant', tab:'revolut'});
   S.enveloppes.filter(e=>e.plafond>0).forEach(e=>{ const st = envStatus(e,K);
     if (st.s > e.plafond) out.push({c:'bad', t:`${e.nom} dépassé`, s:'+'+fmt0(st.s-e.plafond), tab:'plan'});
@@ -3141,9 +3141,9 @@ function qHint(){
     else h.textContent = '';
     const cc = ccAcc(), after = cc ? roundUp2(solde(cc)-a-arrAmt(a)) : 0;
     if (cc && a>0 && after<0){
-      const ep = epCover(), on = prefs.autoCover!==false, take = ep ? roundUp2(Math.min(-after, a+arrAmt(a), libre(ep))) : 0;
+      const ep = epCover(), on = prefs.autoCover!==false, take = ep ? roundUp2(Math.min(-after, libre(ep))) : 0;
       const reste = roundUp2(after+(on?take:0));
-      h.innerHTML += (take>0 ? `<br><button type="button" class="qcov${on?' on':''}"><i></i>${on?`${fmtA(take)} pris sur l'épargne`:`Prendre ${fmtA(take)} sur l'épargne`}</button>` : '') + (reste<0 ? `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(reste)}</span>` : '');
+      h.innerHTML += (take>0 ? `<br><button type="button" class="qcov${on?' on':''}"><i></i>${on?`${fmtA(take)} pris sur l'épargne`:`Prendre ${fmtA(take)} sur l'épargne`}</button>` : '') + (!ep ? `<br><span style="color:var(--bad)">Aucune épargne libre hors coffres</span>` : '') + (reste<0 ? `<br><span style="color:var(--warn)">Ton compte courant passera à ${fmtA(reste)}</span>` : '');
       const b = h.querySelector('.qcov'); if (b) b.onclick = ev => { ev.stopPropagation(); prefs.autoCover = !on; savePrefs(); buzz(); qHint(); };
     }
   } else if (q==='vir'){
@@ -3442,6 +3442,14 @@ document.addEventListener('click', async e => {
       catch(_){ openSheet('Ta sauvegarde','<p class="muted small">Sélectionne tout le texte et copie-le dans tes notes.</p><textarea id="exp" readonly></textarea>',null,null); const ta=document.getElementById('exp'); ta.value=txt; ta.select(); }
       return; }
     case 'dp-clear': sliceSel = null; dpDay = null; buzz(); return render();
+    case 'cc-cover': {
+      const cc = ccAcc(), ep = epCover(), manque = cc ? roundUp2(-solde(cc)) : 0;
+      if (!(manque>0)) return render();
+      if (!ep) return toast('Aucune épargne libre hors coffres : retire de l\'argent d\'un coffre');
+      const take = roundUp2(Math.min(manque, libre(ep)));
+      virMov('c:'+ep.id, 'c:'+cc.id, take, today(), 'Complément compte courant', {vir:true});
+      buzz(15); return commit(`${fmtA(take)} pris sur l'épargne`);
+    }
     case 'sante': return santeSheet();
     case 'prefs-reset': prefs = {...PREFS_DEF}; savePrefs(); reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; buzz(); render(); return toast('Réglages rétablis');
     case 'reset': return openSheet('Tout effacer ?','<p>Comptes, coffres, plan, dépenses et mouvements seront supprimés. Copie ta sauvegarde avant si tu veux pouvoir revenir en arrière.</p>', null, () => { S = addPack(blank()); closeSheet(); go('accueil'); commit('Données effacées'); });
