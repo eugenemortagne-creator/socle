@@ -2181,9 +2181,9 @@ function vDepenses(){
     ${delta!==null?`<span class="dp-pill ${delta>0?'up':'down'}">${ico(delta>0?'up':'down')}${Math.abs(delta)>200?(tot>prev?'+':'−')+fmt0(Math.abs(tot-prev)):(delta>0?'+':'')+delta+' %'} vs ${shortMonth(PK)}${isCur?' (même période)':''}</span>`:''}
     <div class="dp-stats">${tiles.map(([l,v,sub,i,c,a])=>`<${a?'button':'div'} class="dp-st" ${a} style="--cc:var(${c})"><span class="ico">${ico(i)}</span><b class="num dp-amt">${v}</b><span class="dp-sl">${l}</span><span class="dp-ss dp-amt">${esc(sub)}</span></${a?'button':'div'}>`).join('')}</div>
   </div>
-  <section class="section"><div class="sec-head"><h2>Jour par jour</h2>${dayPill}</div><div class="panel dp-days">${dpBars(K, isCur, data, sliceSel?new Set([sliceSel]):null)}</div></section>
   <div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${[['cat','Catégories'],['ops','Opérations']].map(([k,n])=>`<button data-dpane="${k}" aria-pressed="${depPane===k}">${n}</button>`).join('')}</div>
-  <section class="section">${depPane==='cat'?catsHtml:opsHtml}</section>`;
+  <section class="section">${depPane==='cat'?catsHtml:opsHtml}</section>
+  <section class="section"><div class="sec-head"><h2>Jour par jour</h2>${dayPill}</div><div class="panel dp-days">${dpBars(K, isCur, data, sliceSel?new Set([sliceSel]):null)}</div></section>`;
 }
 function fixeRow(f, k){
   const st = fixStatus(f,k), mo = (f.freq||'mois')==='mois';
