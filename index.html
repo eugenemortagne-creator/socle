@@ -1229,6 +1229,16 @@ html[data-dens="compact"] .app{gap:20px!important}
 .bl-hero{background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
 .bl-hero .ring{filter:none!important}
 
+
+/* v94 opérations façon Revolut */
+.op-acc{margin-bottom:10px}
+.op-solde{display:flex;align-items:flex-end;gap:10px;margin:2px 4px 14px}
+.op-solde .grow{display:flex;flex-direction:column}.op-solde b{font-size:34px;line-height:1.1}
+.dp-dh b.pos{color:var(--good)}
+.pm{margin-top:8px}
+.pm summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:13px 16px;border-radius:18px;background:var(--surface-2);font-weight:600;font-size:14px}
+.pm summary::-webkit-details-marker{display:none}.pm summary .grow{flex:1}.pm summary .chev{width:16px;height:16px}.pm[open] summary .chev{transform:rotate(180deg)}
+.pm[open] .list{margin-top:6px}
 </style>
 
 <div id="scroll">
@@ -2101,15 +2111,55 @@ function depRowG(d){
   else { const e = S.enveloppes.find(x=>x.id===d.envId); ic = catIco(e?e.cat:'autre'); sub = e?e.nom:'Hors enveloppe'; nm = d.note || (e?e.nom:'Dépense'); }
   return `<button class="row" data-edit-dep="${d.id}">${ic}<span class="grow"><span class="t">${esc(nm)}</span><span class="s">${esc(sub)}</span></span><span class="amt">−${fmt(d.montant)}</span></button>`;
 }
+let opAcc = 'courant';
+const opCompte = () => (opAcc==='ep' ? epAcc() : ccAcc()) || S.comptes[0];
+const lieu = m => { const o = S.objectifs.find(x=>x.id===m.objId); if (o) return o.nom; const c = S.comptes.find(x=>x.id===m.compteId); return c ? (c.nom || (c.type==='courant'?'Compte courant':'Épargne')) : 'Compte supprimé'; };
+/* l'autre côté d'un virement : le débit est enregistré juste avant le crédit */
+function pairOf(m){
+  const x = S.mouvements[S.mouvements.indexOf(m) + (m.montant<0?1:-1)];
+  if (!x || m.int || x.int || x.date!==m.date || Math.abs(x.montant+m.montant)>0.004) return null;
+  const vir = y => y.vir || /^(Virement|Épargne programmée)/.test(y.note||'');
+  return ((vir(m)&&vir(x)) || (m.arr&&x.arr&&m.depId===x.depId)) ? x : null;
+}
+const heure = x => x.t>0 ? new Date(x.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '';
+const signe = v => (v>0.004?'+':v<-0.004?'−':'')+fmt(Math.abs(v));
+function opDep(d){
+  const ar = S.mouvements.find(m=>m.arr && m.depId===d.id && m.montant<0), extra = [heure(d), ar?'−'+fmt(-ar.montant)+' monnaie':''].filter(Boolean).join(' · ');
+  return extra ? depRowG(d).replace('<span class="s">','<span class="s">'+esc(extra)+' · ') : depRowG(d);
+}
+function opMov(m){
+  const p = pairOf(m), pos = m.montant>=0, interne = p && p.compteId===m.compteId;
+  const titre = p ? lieu(pos?p:m)+' → '+lieu(pos?m:p) : (m.int ? 'Intérêts' : (m.note || (pos?'Approvisionnement':'Retrait')));
+  const auto = !p && m.objId ? lieu(m) : '', note = p && m.note && !/^(Virement (vers|depuis)|Arrondi)/.test(m.note) ? m.note : '';
+  const sub = [heure(m), note, auto].filter(Boolean).join(' · ') || (p?'Virement':m.int?'Épargne':pos?'Ajout':'Retrait');
+  return `<button class="row" data-edit-mov="${m.id}"><span class="ico" style="--kc:var(${p?'--k1':pos?'--good':'--bad'})">${ico(p?'swap':pos?'up':'down')}</span><span class="grow"><span class="t">${esc(titre)}</span><span class="s">${esc(sub)}</span></span><span class="amt ${interne?'':pos?'pos':''}">${interne?fmt(Math.abs(m.montant)):signe(m.montant)}</span></button>`;
+}
+function opRows(q){
+  const acc = opCompte(), cc = ccAcc(), out = [], monnaie = [];
+  const okDay = d => monthKey(d)===viewK && (!dpDay || d===dpDay);
+  if (acc && cc && acc.id===cc.id) S.depenses.forEach((d,i)=>{ if (!okDay(d.date) || (sliceSel && depSlice(d)!==sliceSel)) return;
+    const e = S.enveloppes.find(x=>x.id===d.envId); if (q && !qMatch(q, d.note, e&&e.nom, String(d.montant).replace('.',','), longDate(d.date))) return;
+    out.push({date:d.date, t:d.t||0, i, v:-d.montant, h:opDep(d)}); });
+  if (!sliceSel) S.mouvements.forEach((m,i)=>{ if (!acc || m.compteId!==acc.id || !okDay(m.date)) return;
+    const p = pairOf(m); if (p && p.compteId===m.compteId && m.montant>0) return;
+    if (q && !qMatch(q, m.note, lieu(m), p&&lieu(p), String(Math.abs(m.montant)).replace('.',','), longDate(m.date))) return;
+    (m.arr ? monnaie : out).push({date:m.date, t:m.t||0, i, v:p&&p.compteId===m.compteId?0:m.montant, h:opMov(m)}); });
+  return {out, monnaie};
+}
 function dpList(q){
-  let l = S.depenses.filter(d=>monthKey(d.date)===viewK);
-  if (sliceSel) l = l.filter(d=>depSlice(d)===sliceSel);
-  if (dpDay) l = l.filter(d=>d.date===dpDay);
-  if (q) l = l.filter(d=>{ const e = S.enveloppes.find(x=>x.id===d.envId); return qMatch(q, d.note, e&&e.nom, String(d.montant).replace('.',','), String(d.montant), longDate(d.date)); });
-  l = [...l].reverse().sort((a,b)=>b.date.localeCompare(a.date));
-  if (!l.length) return '<div class="panel empty">Rien trouvé.</div>';
-  const g = {}; l.forEach(d=>(g[d.date] ||= []).push(d));
-  return Object.keys(g).sort().reverse().map(day=>`<div class="dp-day"><div class="dp-dh"><span>${dayLabel(day)}</span><b class="num dp-amt">−${fmt0(g[day].reduce((t,d)=>t+d.montant,0))}</b></div><div class="list">${g[day].map(depRowG).join('')}</div></div>`).join('');
+  const {out, monnaie} = opRows(q), days = [...new Set([...out, ...monnaie].map(x=>x.date))].sort().reverse();
+  if (!days.length) return '<div class="panel empty">'+(q?'Rien trouvé.':'Aucune opération ce mois-ci.')+'</div>';
+  const tri = (a,b)=>b.t-a.t || b.i-a.i;
+  return days.map(day=>{ const l = out.filter(x=>x.date===day).sort(tri), pm = monnaie.filter(x=>x.date===day).sort(tri), tot = l.reduce((t,x)=>t+x.v,0);
+    return `<div class="dp-day"><div class="dp-dh"><span>${dayLabel(day)}</span><b class="num dp-amt ${tot>0.004?'pos':''}">${signe(tot)}</b></div>${l.length?`<div class="list">${l.map(x=>x.h).join('')}</div>`:''}${pm.length?`<details class="pm"><summary><span class="grow">Petite monnaie</span><b class="num dp-amt">${signe(pm.reduce((t,x)=>t+x.v,0))}</b><span class="num">${pm.length}</span>${ico('down','chev')}</summary><div class="list">${pm.map(x=>x.h).join('')}</div></details>`:''}</div>`; }).join('');
+}
+function opsPane(chips){
+  const acc = opCompte(), n = opRows('').out.length;
+  return `<div class="seg dp-seg op-acc" role="group" aria-label="Compte">${[['courant','Compte courant'],['ep','Épargne']].map(([k,l])=>`<button data-opacc="${k}" aria-pressed="${opAcc===k}">${l}</button>`).join('')}</div>
+    ${acc?`<div class="op-solde"><div class="grow"><span class="label">Solde</span><b class="num dp-amt">${fmtA(solde(acc))}</b></div><button class="link" data-act="solde" data-acc="${acc.id}">Corriger</button></div>`:''}
+    <div class="sec-head"><h2>Opérations</h2><span class="pill num dp-count">${n}</span><span class="dp-links"><button class="link" data-act="import-csv">Importer</button><button class="link" data-act="quick">+ Ajouter</button></span></div>
+    <input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant…" autocomplete="off" value="${esc(dpQ)}">${chips?`<div class="dp-chips">${chips}</div>`:''}
+    <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>`;
 }
 function bindDp(){ const i = document.getElementById('dp_q'); if (i) i.addEventListener('input', e => { dpQ = e.target.value.trim(); document.getElementById('dp_list').innerHTML = dpList(dpQ); }); }
 /* barres empilées par catégorie, une par jour */
@@ -2148,7 +2198,7 @@ function vDepenses(){
   const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
   const all = S.depenses.filter(d=>monthKey(d.date)===K);
   const nav = `<div class="month-nav"><button data-month="-1" aria-label="Mois précédent" ${K<=MOIS_MIN?'disabled':''}>${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>`;
-  if (!all.length) return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>`;
+  if (!all.length){ sliceSel = null; if (dpDay && monthKey(dpDay)!==K) dpDay = null; return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>` + `<section class="section">${opsPane('')}</section>`; }
   if (sliceSel && !data.some(d=>d.id===sliceSel)) sliceSel = null;
   if (dpDay && monthKey(dpDay)!==K) dpDay = null;
   const sel = data.find(d=>d.id===sliceSel), nd = isCur ? new Date().getDate() : daysIn(K), moy = tot/nd;
@@ -2171,9 +2221,7 @@ function vDepenses(){
   const dayPill = (dpDay||sliceSel) ? `<button class="pill dp-daypill" data-act="dp-clear">Effacer ✕</button>` : `<span class="pill num">moy. ${fmt0(moy)}</span>`;
   const chips = (sel?`<button class="dp-chip" data-dcat="${sel.id}" style="--cc:var(${cat(sel.cat).k})"><i></i>${esc(sel.nom)}<span>✕</span></button>`:'') + (dpDay?`<button class="dp-chip" data-dday="${dpDay}" style="--cc:var(--k4)"><i></i>${dayLabel(dpDay)}<span>✕</span></button>`:'');
   const catsHtml = `<div class="dp-cats">${data.map((d,i)=>{ const p = d.s/tot*100; return `<button class="dp-cat ${sel&&sel.id===d.id?'on':''}" data-dcat="${d.id}" style="--cc:var(${cat(d.cat).k});--i:${i}">${catIco(d.cat)}<span class="grow"><span class="t">${esc(d.nom)}</span><span class="s">${d.n} opération${d.n>1?'s':''}</span></span><span class="dp-r"><b class="amt num">${fmt0(d.s)}</b><em>${Math.round(p)} %</em></span><span class="dp-bar"><i style="width:${p.toFixed(1)}%"></i></span></button>`; }).join('')}</div>`;
-  const opsHtml = `<div class="sec-head"><h2>Opérations</h2><span class="pill num dp-count">${all.length}</span><span class="dp-links"><button class="link" data-act="import-csv">Importer</button><button class="link" data-act="quick">+ Ajouter</button></span></div>
-    <input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant, enveloppe…" autocomplete="off" value="${esc(dpQ)}">${chips?`<div class="dp-chips">${chips}</div>`:''}
-    <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>`;
+  const opsHtml = opsPane(chips);
   return nav + `
   <div class="panel dp-hero" style="--ha:var(${glow})">
     <div class="dp-ring"><svg viewBox="0 0 200 200" role="img" aria-label="Répartition des dépenses">${arcs}</svg>
@@ -2211,7 +2259,6 @@ function repartition(pl){
 
 function vCoffres(){
   const tot = S.objectifs.reduce((s,o)=>s+o.cible,0), done = S.objectifs.reduce((s,o)=>s+Math.min(o.cible,Math.max(0,epargneObj(o))),0);
-  const rec = [...S.mouvements].filter(m=>m.objId).reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
   const p = tot>0 ? Math.min(1,done/tot) : 0;
   return `
   ${S.objectifs.length?`<section class="section"><div class="panel cf-hero">
@@ -2223,11 +2270,7 @@ function vCoffres(){
   <section class="section">
     <div class="cf-list">${S.objectifs.map(vaultCard).join('') || `<div class="panel empty">Aucun coffre</div>`}</div>
     <button class="bd-add" data-act="new-goal">${ico('plus')}<b>Nouveau coffre</b></button>
-  </section>
-  ${rec.length?`<section class="section">
-    <div class="sec-head"><h2>Derniers versements</h2><button class="link" data-act="history">Tout voir</button></div>
-    <div class="list">${rec.map(movRow).join('')}</div>
-  </section>`:''}`;
+  </section>`;
 }
 function vaultCard(o){
   const g = goalStatus(o), kc = COLORS[o.couleur%COLORS.length], col = `var(${kc})`;
@@ -2701,11 +2744,11 @@ function donutInner(k){
 }
 
 /* ---------- Bilan du mois ---------- */
-function soldeSheet(){
-  const acc = revolutEp()[0] || S.comptes[0]; if (!acc) return toast("Ajoute d'abord un compte");
+function soldeSheet(choisi){
+  const acc = choisi || revolutEp()[0] || S.comptes[0]; if (!acc) return toast("Ajoute d'abord un compte");
   const cur = solde(acc);
   openSheet('Mon vrai solde', `
-    <p class="small muted">Ouvre Revolut, regarde le solde de ton compte épargne et recopie-le ici. Socle corrige l'écart (arrondis, intérêts, oublis).</p>
+    <p class="small muted">Ouvre Revolut, regarde le solde de ton ${acc.type==='courant'?'compte courant':'compte épargne'} et recopie-le ici. Socle corrige l'écart (arrondis, intérêts, oublis).</p>
     <div class="field"><label for="s_real">Solde affiché dans Revolut</label><input id="s_real" inputmode="decimal" placeholder="${fmt(cur)}"></div>
     <p class="small muted num" id="s_diff">Dans Socle : ${fmt(cur)}</p>`,
   () => {
@@ -3262,16 +3305,18 @@ function fixeSheet(f){
   }, isNew?null:() => { S.fixes = S.fixes.filter(x=>x.id!==f.id); closeSheet(); commit('Prélèvement supprimé'); });
 }
 function movSheet(m){
-  openSheet('Modifier le mouvement', `
+  const autre = pairOf(m);
+  openSheet(autre?'Modifier le virement':'Modifier le mouvement', `
     <div class="seg" id="mtype"><button type="button" data-v="depot" aria-pressed="${m.montant>=0}">Versement</button><button type="button" data-v="retrait" aria-pressed="${m.montant<0}">Retrait</button></div>
     <div class="field"><label for="m_m">Montant</label><input id="m_m" inputmode="decimal" value="${Math.abs(m.montant)}"></div>
     <div class="grid2"><div class="field"><label for="m_c">Compte</label><select id="m_c">${opt(S.comptes,m.compteId)}</select></div><div class="field"><label for="m_o">Coffre</label><select id="m_o">${opt(S.objectifs,m.objId,'Aucun')}</select></div></div>
     <div class="field"><label for="m_d">Date</label><input id="m_d" type="date" value="${m.date}"></div><div class="field"><label for="m_n">Note</label><input id="m_n" value="${esc(m.note)}"></div>`,
-  () => { const a = num(val('m_m')); if (a<=0) return err('Indique un montant.'); const bak = {...m}, w0 = worst();
+  () => { const a = num(val('m_m')); if (a<=0) return err('Indique un montant.'); const bak = {...m}, bak2 = autre&&{...autre}, w0 = worst();
     Object.assign(m,{montant:pressed('mtype')==='retrait'?-a:a, compteId:val('m_c'), objId:val('m_o')||null, date:val('m_d')||m.date, note:val('m_n').trim()});
-    if (worst() < Math.min(w0,0)-0.004){ Object.assign(m,bak); return err('Impossible : cela rendrait un compte ou un coffre négatif.'); }
+    if (autre) Object.assign(autre,{montant:-m.montant, date:m.date});
+    if (worst() < Math.min(w0,0)-0.004){ Object.assign(m,bak); if (autre) Object.assign(autre,bak2); return err('Impossible : cela rendrait un compte ou un coffre négatif.'); }
     const pe = m.montant>0 ? plafondErr(S.comptes.find(c=>c.id===m.compteId), 0) : ''; closeSheet(); commit('Mouvement modifié'); },
-  () => { const w0 = worst(), keep = S.mouvements; S.mouvements = S.mouvements.filter(x=>x.id!==m.id);
+  () => { const w0 = worst(), keep = S.mouvements; S.mouvements = S.mouvements.filter(x=>x.id!==m.id && !(autre && x.id===autre.id));
     if (worst() < Math.min(w0,0)-0.004){ S.mouvements = keep; return err('Impossible : cela rendrait un compte ou un coffre négatif.'); }
     closeSheet(); commit('Mouvement supprimé'); });
 }
@@ -3382,7 +3427,8 @@ document.addEventListener('click', async e => {
   if (d.outil){ outil = d.outil; buzz(); return render(true); }
   if (d.sset!==undefined){ setSec = d.sset||null; buzz(); render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTo(0,0); return; }
   if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
-  if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel) depPane = 'ops'; buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
+  if (d.opacc){ opAcc = d.opacc; sliceSel = null; buzz(); render(); return; }
+  if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel){ depPane = 'ops'; opAcc = 'courant'; } buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
   if (d.minshift){ const n = shiftKey(minK,+d.minshift); if (n<=curKey() && n>=MOIS_MIN){ minK = n; buzz(); render(true); } return; }
   if (d.minshiftTo){ minK = d.minshiftTo; buzz(); render(true); return; }
@@ -3411,7 +3457,7 @@ document.addEventListener('click', async e => {
   switch(d.act){
     case 'quick': return quickSheet();
     case 'discret': return toggleDiscret();
-    case 'solde': return soldeSheet();
+    case 'solde': return soldeSheet(S.comptes.find(c=>c.id===d.acc));
     case 'import-csv': return importSheet();
     case 'backup': return saveFile();
     case 'ics': return envoyerRappels();
@@ -3559,8 +3605,13 @@ function nettoieAvant(){
   ['revenus','minHist','bilans'].forEach(c=>{ if (!S[c]) return; Object.keys(S[c]).forEach(k=>{ if (/^\d{4}-\d{2}$/.test(k) && k<MOIS_MIN){ delete S[c][k]; n++; } }); });
   if (n) persist();
 }
+function horodate(){
+  const T = today(), now = Date.now(); let n = 0;
+  [S.depenses, S.mouvements].forEach(l=>l.forEach(x=>{ if (x.t===undefined){ x.t = S.horodate && x.date===T ? now : 0; n++; } }));
+  if (n || !S.horodate){ S.horodate = 1; persist(); }
+}
 function autoRun(){
-  nettoieAvant(); minSave();
+  nettoieAvant(); minSave(); setTimeout(horodate, 0);
   let changed = 0; const T = today(), K = curKey(), day = new Date().getDate();
   S.fixLog = S.fixLog || {};
   S.fixes.forEach(f=>{
