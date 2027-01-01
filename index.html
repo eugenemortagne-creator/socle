@@ -1517,7 +1517,7 @@ function syncArrondi(dep){
   const ru = roundUp2(Math.ceil(roundUp2(dep.montant)) - dep.montant), amt = roundUp2(ru*k);
   if (!(amt>0)) return;
   S.mouvements.push({id:uid(), date:dep.date, montant:-amt, compteId:cc.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
-  S.mouvements.push({id:uid(), date:dep.date, montant:amt, compteId:ep.id, objId:null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
+  S.mouvements.push({id:uid(), date:dep.date, montant:amt, compteId:ep.id, objId:S.objectifs.some(o=>o.id===S.auto.arrondis.objId) ? S.auto.arrondis.objId : null, note:'Arrondi ×'+k, arr:true, depId:dep.id});
 }
 const arrAmt = a => S.auto.arrondis.actif && ccAcc() && revolutEp().some(c=>c.type!=='courant') ? roundUp2(roundUp2(Math.ceil(roundUp2(a))-a)*(Number(S.auto.arrondis.mult)||0)) : 0;
 const ccSpent = (pref) => S.depenses.filter(d=>d.cc && (!pref || d.date.startsWith(pref))).reduce((s,d)=>s+d.montant,0);
@@ -2361,11 +2361,12 @@ function vRevolut(){
   <section class="section"><h2>Épargne automatique</h2>
     <div class="rv-tiles">
       <div class="rv-tile${prog.actif?' on':''}" style="--cc:var(--k1)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><button class="tog" role="switch" aria-checked="${prog.actif}" data-toggle="programme" aria-label="Virement programmé"></button></div><b>Virement programmé</b><span class="small muted">${prog.actif && prog.echec ? '<span style="color:var(--bad)">Solde insuffisant</span>' : prog.actif ? fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]) : 'Désactivé'}</span></div>
-      <div class="rv-tile${arr.actif?' on':''}" style="--cc:var(--k3)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k3)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers l\'épargne' : 'Désactivée'}</span></div>
+      <div class="rv-tile${arr.actif?' on':''}" style="--cc:var(--k3)"><div class="rv-tile-top"><span class="ico" style="--kc:var(--k3)">${ico('round')}</span><button class="tog" role="switch" aria-checked="${arr.actif}" data-toggle="arrondis" aria-label="Arrondis"></button></div><b>Petite monnaie</b><span class="small muted">${arr.actif ? 'Arrondi × '+arr.mult+' vers '+esc((S.objectifs.find(o=>o.id===arr.objId)||{}).nom || 'l\'épargne') : 'Désactivée'}</span></div>
     </div>
     <button class="bd-add" data-act="auto-edit"><span class="ico" style="--kc:var(--k1)">${ico('repeat')}</span><b>${prog.actif?'Modifier : '+fmt0(prog.montant)+' '+({jour:'par jour',semaine:'par semaine',mois:'par mois'}[prog.frequence]||''):'Programmer un virement'}</b></button>
     ${arr.actif?`<div class="panel rv-cfg"><span class="label">Petite monnaie</span>
       <div class="seg">${[1,2,5,10].map(x=>`<button data-mult="${x}" aria-pressed="${arr.mult===x}">×${x}</button>`).join('')}</div>
+      ${S.objectifs.length?`<div class="field" style="margin:0"><label for="arr_obj">Envoyer dans</label><select id="arr_obj"><option value="">Épargne libre</option>${S.objectifs.map(o=>`<option value="${o.id}" ${arr.objId===o.id?'selected':''}>${esc(o.nom)}</option>`).join('')}</select></div>`:''}
       </div>`:''}
     
   </section>
@@ -3520,6 +3521,7 @@ document.addEventListener('input', e => {
   const el = e.target; if (el.closest('#sheet')) return;
   if (el.dataset.sim){ const k=el.dataset.sim, v=+el.value; S.sim[k]=v; document.getElementById('v_'+k).textContent = (k==='initial'||k==='mensuel') ? fmt0(v) : v.toLocaleString('fr-FR')+(k==='taux'?' %':' ans'); drawSim(); later(()=>{}); return; }
   if (el.id==='invCible' || el.id==='invAns') return drawInv();
+  if (el.id==='arr_obj'){ if ((S.auto.arrondis.objId||'')===el.value) return; S.auto.arrondis.objId = el.value||null; commit(el.value ? 'Petite monnaie vers '+el.options[el.selectedIndex].text : 'Petite monnaie vers l\'épargne libre'); return; }
   if (el.id==='achats'){ S.auto.arrondis.achats = +el.value; document.getElementById('achatsV').textContent = el.value; later(()=>{}); return; }
   if (el.id==='revenu') return later(()=>{ setRevenu(num(el.value)); });
   if (el.id==='prix') return later(()=>{ S.prixFormule = num(el.value); });
