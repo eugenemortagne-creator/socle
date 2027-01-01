@@ -1233,6 +1233,8 @@ html[data-dens="compact"] .app{gap:20px!important}
 /* v94 opérations façon Revolut */
 .op-solde{display:flex;align-items:baseline;gap:8px;margin:0 4px 10px;color:var(--muted);font-size:14px;font-weight:600}
 .op-solde b{color:var(--ink);font-size:22px}.op-solde .link{margin-left:auto}
+.op-find{border:0;width:34px;height:34px;border-radius:12px;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;align-self:center}.op-find svg{width:17px;height:17px}.op-find[aria-pressed=true]{color:var(--accent)}
+.op-solde{align-items:center!important}
 .op-imp{display:block;margin:12px auto 0}
 .dp-dh b.pos{color:var(--good)}
 .pm{margin-top:8px}
@@ -1293,6 +1295,7 @@ const P = {
   card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
   tools:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="M15 6l-6 6 6 6"/>', right:'<path d="M9 6l6 6-6 6"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   swap:'<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
   up:'<path d="M12 19V5M6 11l6-6 6 6"/>', down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
   car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v2.5H3zM5 11h14"/>',
@@ -2158,10 +2161,11 @@ function opSeg(cats){
   const l = [...(cats?[['cat','Catégories']]:[]), ['courant','Courant'], ['ep','Épargne']], on = cats && depPane==='cat' ? 'cat' : opAcc;
   return `<div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${l.map(([k,n])=>`<button ${k==='cat'?'data-dpane="cat"':`data-opacc="${k}"`} aria-pressed="${on===k}">${n}</button>`).join('')}</div>`;
 }
+let opFind = false;
 function opsPane(chips){
   const acc = opCompte();
-  return `${acc?`<div class="op-solde"><span>Solde</span><b class="num dp-amt">${fmtA(solde(acc))}</b><button class="link" data-act="solde" data-acc="${acc.id}">Corriger</button></div>`:''}
-    <input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant…" autocomplete="off" value="${esc(dpQ)}">${chips?`<div class="dp-chips">${chips}</div>`:''}
+  return `${acc?`<div class="op-solde"><span>Solde</span><b class="num dp-amt">${fmtA(solde(acc))}</b><button class="link" data-act="solde" data-acc="${acc.id}">Corriger</button><button class="op-find" data-act="op-find" aria-label="Rechercher" aria-pressed="${opFind}">${ico('search')}</button></div>`:''}
+    ${opFind?`<input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant…" autocomplete="off" value="${esc(dpQ)}">`:''}${chips?`<div class="dp-chips">${chips}</div>`:''}
     <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>
     <button class="link op-imp" data-act="import-csv">Importer un relevé</button>`;
 }
@@ -3461,6 +3465,7 @@ document.addEventListener('click', async e => {
   switch(d.act){
     case 'quick': return quickSheet();
     case 'discret': return toggleDiscret();
+    case 'op-find': opFind = !opFind; dpQ = ''; buzz(); render(); if (opFind){ const i = document.getElementById('dp_q'); if (i) i.focus(); } return;
     case 'solde': return soldeSheet(S.comptes.find(c=>c.id===d.acc));
     case 'import-csv': return importSheet();
     case 'backup': return saveFile();
