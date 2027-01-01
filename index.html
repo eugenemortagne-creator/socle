@@ -1231,9 +1231,9 @@ html[data-dens="compact"] .app{gap:20px!important}
 
 
 /* v94 opérations façon Revolut */
-.op-acc{margin-bottom:10px}
-.op-solde{display:flex;align-items:flex-end;gap:10px;margin:2px 4px 14px}
-.op-solde .grow{display:flex;flex-direction:column}.op-solde b{font-size:34px;line-height:1.1}
+.op-solde{display:flex;align-items:baseline;gap:8px;margin:0 4px 10px;color:var(--muted);font-size:14px;font-weight:600}
+.op-solde b{color:var(--ink);font-size:22px}.op-solde .link{margin-left:auto}
+.op-imp{display:block;margin:12px auto 0}
 .dp-dh b.pos{color:var(--good)}
 .pm{margin-top:8px}
 .pm summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:13px 16px;border-radius:18px;background:var(--surface-2);font-weight:600;font-size:14px}
@@ -2153,13 +2153,17 @@ function dpList(q){
   return days.map(day=>{ const l = out.filter(x=>x.date===day).sort(tri), pm = monnaie.filter(x=>x.date===day).sort(tri), tot = l.reduce((t,x)=>t+x.v,0);
     return `<div class="dp-day"><div class="dp-dh"><span>${dayLabel(day)}</span><b class="num dp-amt ${tot>0.004?'pos':''}">${signe(tot)}</b></div>${l.length?`<div class="list">${l.map(x=>x.h).join('')}</div>`:''}${pm.length?`<details class="pm"><summary><span class="grow">Petite monnaie</span><b class="num dp-amt">${signe(pm.reduce((t,x)=>t+x.v,0))}</b><span class="num">${pm.length}</span>${ico('down','chev')}</summary><div class="list">${pm.map(x=>x.h).join('')}</div></details>`:''}</div>`; }).join('');
 }
+/* une seule barre : Catégories · Courant · Épargne */
+function opSeg(cats){
+  const l = [...(cats?[['cat','Catégories']]:[]), ['courant','Courant'], ['ep','Épargne']], on = cats && depPane==='cat' ? 'cat' : opAcc;
+  return `<div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${l.map(([k,n])=>`<button ${k==='cat'?'data-dpane="cat"':`data-opacc="${k}"`} aria-pressed="${on===k}">${n}</button>`).join('')}</div>`;
+}
 function opsPane(chips){
-  const acc = opCompte(), n = opRows('').out.length;
-  return `<div class="seg dp-seg op-acc" role="group" aria-label="Compte">${[['courant','Compte courant'],['ep','Épargne']].map(([k,l])=>`<button data-opacc="${k}" aria-pressed="${opAcc===k}">${l}</button>`).join('')}</div>
-    ${acc?`<div class="op-solde"><div class="grow"><span class="label">Solde</span><b class="num dp-amt">${fmtA(solde(acc))}</b></div><button class="link" data-act="solde" data-acc="${acc.id}">Corriger</button></div>`:''}
-    <div class="sec-head"><h2>Opérations</h2><span class="pill num dp-count">${n}</span><span class="dp-links"><button class="link" data-act="import-csv">Importer</button><button class="link" data-act="quick">+ Ajouter</button></span></div>
+  const acc = opCompte();
+  return `${acc?`<div class="op-solde"><span>Solde</span><b class="num dp-amt">${fmtA(solde(acc))}</b><button class="link" data-act="solde" data-acc="${acc.id}">Corriger</button></div>`:''}
     <input id="dp_q" type="search" class="srch" placeholder="Rechercher : nom, montant…" autocomplete="off" value="${esc(dpQ)}">${chips?`<div class="dp-chips">${chips}</div>`:''}
-    <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>`;
+    <div class="dp-groups" id="dp_list">${dpList(dpQ)}</div>
+    <button class="link op-imp" data-act="import-csv">Importer un relevé</button>`;
 }
 function bindDp(){ const i = document.getElementById('dp_q'); if (i) i.addEventListener('input', e => { dpQ = e.target.value.trim(); document.getElementById('dp_list').innerHTML = dpList(dpQ); }); }
 /* barres empilées par catégorie, une par jour */
@@ -2198,7 +2202,7 @@ function vDepenses(){
   const K = viewK, isCur = K===curKey(), data = donutData(K), tot = data.reduce((t,d)=>t+d.s,0), PK = shiftKey(K,-1);
   const all = S.depenses.filter(d=>monthKey(d.date)===K);
   const nav = `<div class="month-nav"><button data-month="-1" aria-label="Mois précédent" ${K<=MOIS_MIN?'disabled':''}>${ico('left')}</button><b>${monthName(K)}</b><button data-month="1" aria-label="Mois suivant" ${isCur?'disabled':''}>${ico('right')}</button></div>`;
-  if (!all.length){ sliceSel = null; if (dpDay && monthKey(dpDay)!==K) dpDay = null; return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>` + `<section class="section">${opsPane('')}</section>`; }
+  if (!all.length){ sliceSel = null; if (dpDay && monthKey(dpDay)!==K) dpDay = null; return nav + `<div class="panel dp-empty"><span class="ico" style="--kc:var(--accent)">${ico('pie')}</span><b>Aucune dépense en ${monthName(K,{month:'long'})}</b><div class="dp-eb"><button class="btn sm" data-act="quick">${ico('plus')} Ajouter</button><button class="btn ghost sm" data-act="import-csv">${ico('upload')} Importer un relevé</button></div></div>` + `${opSeg(false)}<section class="section">${opsPane('')}</section>`; }
   if (sliceSel && !data.some(d=>d.id===sliceSel)) sliceSel = null;
   if (dpDay && monthKey(dpDay)!==K) dpDay = null;
   const sel = data.find(d=>d.id===sliceSel), nd = isCur ? new Date().getDate() : daysIn(K), moy = tot/nd;
@@ -2229,7 +2233,7 @@ function vDepenses(){
     ${delta!==null?`<span class="dp-pill ${delta>0?'up':'down'}">${ico(delta>0?'up':'down')}${Math.abs(delta)>200?(tot>prev?'+':'−')+fmt0(Math.abs(tot-prev)):(delta>0?'+':'')+delta+' %'} vs ${shortMonth(PK)}${isCur?' (même période)':''}</span>`:''}
     <div class="dp-stats">${tiles.map(([l,v,sub,i,c,a])=>`<${a?'button':'div'} class="dp-st" ${a} style="--cc:var(${c})"><span class="ico">${ico(i)}</span><b class="num dp-amt">${v}</b><span class="dp-sl">${l}</span><span class="dp-ss dp-amt">${esc(sub)}</span></${a?'button':'div'}>`).join('')}</div>
   </div>
-  <div class="seg dp-seg" id="dpseg" role="group" aria-label="Affichage">${[['cat','Catégories'],['ops','Opérations']].map(([k,n])=>`<button data-dpane="${k}" aria-pressed="${depPane===k}">${n}</button>`).join('')}</div>
+  ${opSeg(true)}
   <section class="section">${depPane==='cat'?catsHtml:opsHtml}</section>
   <section class="section"><div class="sec-head"><h2>Jour par jour</h2>${dayPill}</div><div class="panel dp-days">${dpBars(K, isCur, data, sliceSel?new Set([sliceSel]):null)}</div></section>`;
 }
@@ -3427,7 +3431,7 @@ document.addEventListener('click', async e => {
   if (d.outil){ outil = d.outil; buzz(); return render(true); }
   if (d.sset!==undefined){ setSec = d.sset||null; buzz(); render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTo(0,0); return; }
   if (d.dpane){ depPane = d.dpane; buzz(); render(); return; }
-  if (d.opacc){ opAcc = d.opacc; sliceSel = null; buzz(); render(); return; }
+  if (d.opacc){ opAcc = d.opacc; depPane = 'ops'; sliceSel = null; buzz(); render(); return; }
   if (d.dcat!==undefined){ sliceSel = sliceSel===d.dcat ? null : d.dcat; if (sliceSel){ depPane = 'ops'; opAcc = 'courant'; } buzz(); render(); if (sliceSel) setTimeout(()=>{ const q = document.getElementById('dpseg'); if (q) q.scrollIntoView({block:'start',behavior:'smooth'}); },30); return; }
   if (d.bt){ budTab = d.bt; buzz(); render(); return; }
   if (d.minshift){ const n = shiftKey(minK,+d.minshift); if (n<=curKey() && n>=MOIS_MIN){ minK = n; buzz(); render(true); } return; }
