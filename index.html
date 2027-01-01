@@ -3055,7 +3055,7 @@ document.addEventListener('click', e => { if (swallow && e.target.closest && e.t
 function quickSheet(mode, preset={}){
   mode = mode || prefs.quickMode || 'dep'; if (preset.from||preset.to) mode='vir';
   const K = curKey();
-  const used = e => e.plafond>0 || S.depenses.some(x=>x.envId===e.id);
+  const used = e => e.plafond>0 || e.id===preset.envId;
   const sel = preset.envId ?? (S.enveloppes.find(used)?.id || '');
   const chip = e => { const r = e.plafond>0 ? e.plafond - spent(e.id,K) : null;
     return `<button type="button" data-v="${e.id}" aria-pressed="${sel===e.id}">${catIco(e.cat)}<span>${esc(e.nom)}</span>${r!==null?`<small class="${r<0?'neg':''}">${r<0?'dépassé':'reste '+fmtA(r)}</small>`:''}</button>`; };
